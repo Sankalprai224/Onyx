@@ -3,6 +3,7 @@
 All notable changes to Onyx. Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [1.4.1]
+- Tilt steering: lower latency (sensor on its own thread, no smoothing, a small look-ahead).
 - Fix Windows Defender flagging `Onyx.exe` as a trojan (a false positive from the first-run driver installer, which is removed): first run now only starts Onyx with Windows and opens the firewall; the driver is installed from the button in the window.
 
 ## [1.4.0]

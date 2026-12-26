@@ -171,9 +171,11 @@ final class PadView extends View {
     // ---------------- tilt steering ----------------
 
     private boolean builtTilt, builtWheel, tiltOn;
-    private float tiltX;            // -1..1, what the phone's angle asks for
-    private float tiltAngle, tiltZero; // smoothed screen-plane angle and the angle chosen as straight ahead, degrees
+    private volatile float tiltX;   // -1..1, what the phone's angle asks for
+    private float tiltAngle; private volatile float tiltZero; // smoothed screen-plane angle and the angle chosen as straight ahead, degrees
     private android.hardware.SensorManager sensors;
+    private android.os.HandlerThread sensorThread;
+    private final Object sendLock = new Object();
     private final android.hardware.SensorEventListener tiltListener = new android.hardware.SensorEventListener() {
         @Override public void onSensorChanged(android.hardware.SensorEvent ev) { onTilt(ev.values, ev.sensor.getType()); }
         @Override public void onAccuracyChanged(android.hardware.Sensor s, int a) { }
@@ -196,15 +198,23 @@ final class PadView extends View {
         tiltOn = true;
         tiltFirst = true;
         tiltZero = 0; // level is straight ahead until CENTRE says otherwise
-        sensors.registerListener(tiltListener, s, android.hardware.SensorManager.SENSOR_DELAY_FASTEST);
+        lastTiltNs = 0;
+        tiltVel = 0;
+        // Its own thread at display priority: steering never waits behind drawing or touch handling on the UI thread.
+        sensorThread = new android.os.HandlerThread("padlink-tilt", android.os.Process.THREAD_PRIORITY_URGENT_DISPLAY);
+        sensorThread.start();
+        sensors.registerListener(tiltListener, s, android.hardware.SensorManager.SENSOR_DELAY_FASTEST, 0, new android.os.Handler(sensorThread.getLooper()));
     }
 
     private boolean tiltFirst;
+    private long lastTiltNs;
+    private float lastAngle, tiltVel;
 
     void stopTilt() {
         if (!tiltOn) return;
         tiltOn = false;
         sensors.unregisterListener(tiltListener);
+        if (sensorThread != null) { sensorThread.quitSafely(); sensorThread = null; }
         tiltX = 0;
         link.update(0, 0, 0, 0, 0, 0, 0);
     }
@@ -240,16 +250,26 @@ final class PadView extends View {
             float diff = raw - tiltAngle;
             while (diff > 180) diff -= 360;
             while (diff < -180) diff += 360;
-            tiltAngle += diff * (fused ? 0.8f : 0.5f); // light smoothing: the fused sensor is already clean
+            tiltAngle += diff * (fused ? 1.0f : 0.5f); // none: the fused sensor is already clean
         }
-        float a = tiltAngle - tiltZero;
+        // look a few milliseconds ahead, which cancels the delay between the sensor, the network and the game
+        long nowNs = android.os.SystemClock.elapsedRealtimeNanos();
+        if (lastTiltNs != 0 && nowNs > lastTiltNs) {
+            float dt = (nowNs - lastTiltNs) / 1e9f;
+            float vel = (tiltAngle - lastAngle) / dt; // degrees per second
+            tiltVel += (vel - tiltVel) * 0.35f;
+        }
+        lastTiltNs = nowNs;
+        lastAngle = tiltAngle;
+        float lead = Math.max(-9f, Math.min(9f, tiltVel * 0.014f));
+        float a = tiltAngle + lead - tiltZero;
         while (a > 180) a -= 360;
         while (a < -180) a += 360;
         float lock = 50f - 0.4f * prefs.tiltSens;     // degrees of turn for full lock: more sensitive = less turn
         float x = Math.max(-1f, Math.min(1f, a / lock));
         float dead = 1.5f / lock;
         float n = Math.abs(x) <= dead ? 0 : (Math.abs(x) - dead) / (1 - dead);
-        n = 0.8f * n + 0.2f * n * n;                 // gentle near the middle, full at the end
+        n = 0.9f * n + 0.1f * n * n;                 // gentle near the middle, full at the end
         float out = Math.signum(x) * n;
         if (out != tiltX) { tiltX = out; send(); }
     }
@@ -534,6 +554,10 @@ final class PadView extends View {
     private boolean[] wasDown = new boolean[0];
 
     private void send() {
+        synchronized (sendLock) { sendLocked(); }
+    }
+
+    private void sendLocked() {
         int bits = 0, lt = 0, rt = 0, lx = 0, ly = 0, rx = 0, ry = 0;
         boolean fresh = false;
         if (wasDown.length != btns.length) wasDown = new boolean[btns.length];
