@@ -58,7 +58,7 @@ type Engine struct {
 }
 
 func newEngine(port int, dry bool, renew bool) *Engine {
-	e := &Engine{port: port, version: "1.3.2"}
+	e := &Engine{port: port, version: "1.4.0"}
 	e.name, _ = os.Hostname()
 	if e.name == "" {
 		e.name = "This PC"

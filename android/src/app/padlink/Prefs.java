@@ -9,26 +9,28 @@ final class Prefs {
 
     String host, code, themeId, layoutId, recent;
     float scale, opacity;
-    boolean haptics, mirror, showPing, tilt, autoConnect, rumble;
-    int slot, tiltSens, rumbleStrength, bgDim;
+    boolean haptics, mirror, showPing, tilt, wheel, autoConnect, rumble;
+    int slot, tiltSens, rumbleStrength, bgDim, keyTrans;
 
     Prefs(Context c) {
         sp = c.getSharedPreferences("padlink", Context.MODE_PRIVATE);
         host = sp.getString("host", "");
         code = sp.getString("code", "");
-        themeId = sp.getString("theme", "midnight");
+        themeId = Theme.byId(sp.getString("theme", "onyx")).id;
         layoutId = sp.getString("layout", "football");
         recent = sp.getString("recent", "");
         scale = sp.getFloat("scale", 1f);
-        opacity = sp.getFloat("opacity", 0.9f);
+        opacity = sp.getFloat("opacity", 1f);
         haptics = sp.getBoolean("haptics", true);
         mirror = sp.getBoolean("mirror", false);
         showPing = sp.getBoolean("showPing", true);
         slot = sp.getInt("slot", 0);
         tilt = sp.getBoolean("tilt", false);
+        wheel = sp.getBoolean("wheel", true);
         autoConnect = sp.getBoolean("autoConnect", true);
         rumble = sp.getBoolean("rumble", true);
         rumbleStrength = sp.getInt("rumbleStrength", 100);
+        keyTrans = sp.getInt("keyTrans", 20);
         bgDim = sp.getInt("bgDim", 40);
         tiltSens = sp.getInt("tiltSens", 55);
     }
@@ -37,7 +39,7 @@ final class Prefs {
         sp.edit().putString("host", host).putString("code", code).putString("theme", themeId)
                 .putString("layout", layoutId).putString("recent", recent).putFloat("scale", scale)
                 .putFloat("opacity", opacity).putBoolean("haptics", haptics).putBoolean("mirror", mirror)
-                .putBoolean("showPing", showPing).putInt("slot", slot).putBoolean("tilt", tilt).putBoolean("autoConnect", autoConnect).putBoolean("rumble", rumble).putInt("rumbleStrength", rumbleStrength).putInt("bgDim", bgDim).putInt("tiltSens", tiltSens).apply();
+                .putBoolean("showPing", showPing).putInt("slot", slot).putBoolean("tilt", tilt).putBoolean("wheel", wheel).putBoolean("autoConnect", autoConnect).putBoolean("rumble", rumble).putInt("rumbleStrength", rumbleStrength).putInt("bgDim", bgDim).putInt("keyTrans", keyTrans).putInt("tiltSens", tiltSens).apply();
     }
 
     /** PCs this phone has paired with, by receiver id: the code that worked, remembered for next time. */

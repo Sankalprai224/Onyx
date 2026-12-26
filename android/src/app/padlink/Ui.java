@@ -2,7 +2,6 @@ package app.padlink;
 
 import android.animation.ValueAnimator;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Canvas;
 import android.graphics.LinearGradient;
 import android.graphics.Paint;
@@ -24,7 +23,6 @@ import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.SeekBar;
-import android.widget.Switch;
 import android.widget.TextView;
 
 /** Small themed building blocks. Everything repaints itself from {@link ThemeState} while it is on screen. */
@@ -111,6 +109,14 @@ final class Ui {
         return t;
     }
 
+    /** A numbered, monospaced section heading: "01  CONNECT". */
+    static TextView sectionLabel(Context c, int n, String s) {
+        TextView t = text(c, String.format("%02d   %s", n, s.toUpperCase()), Theme.TEXT_DIM, 11.5f, false);
+        t.setTypeface(Typeface.MONOSPACE, Typeface.BOLD);
+        t.setLetterSpacing(0.14f);
+        return t;
+    }
+
     // ---------------- surfaces ----------------
 
     /** Full-screen theme backdrop. */
@@ -158,11 +164,11 @@ final class Ui {
         @Override protected void onDetachedFromWindow() { ThemeState.remove(tick); super.onDetachedFromWindow(); }
 
         @Override protected void onDraw(Canvas c) {
-            float rad = dpf(getContext(), 22), s = dpf(getContext(), 0.5f);
+            float rad = dpf(getContext(), 12 + ThemeState.corner * 14), s = dpf(getContext(), 0.5f);
             r.set(s, s, getWidth() - s, getHeight() - s);
             fill.setColor(ThemeState.c[role]);
             c.drawRoundRect(r, rad, rad, fill);
-            line.setColor(Theme.alpha(ThemeState.c[Theme.TEXT], 0.07f));
+            line.setColor(Theme.alpha(ThemeState.c[Theme.TEXT], 0.10f));
             c.drawRoundRect(r, rad, rad, line);
         }
     }
@@ -181,6 +187,7 @@ final class Ui {
         private int state;
         private float mix; // 0 accent .. 1 error, eased
         private long t0;
+        private boolean pressed;
 
         Cta(Context c) {
             super(c);
@@ -190,7 +197,14 @@ final class Ui {
             ink.setStrokeJoin(Paint.Join.ROUND);
             setClickable(true);
             setFocusable(true);
-            press(this);
+            setOnTouchListener((v, e) -> {
+                int a = e.getActionMasked();
+                boolean was = pressed;
+                if (a == MotionEvent.ACTION_DOWN) pressed = true;
+                else if (a == MotionEvent.ACTION_UP || a == MotionEvent.ACTION_CANCEL) pressed = false;
+                if (was != pressed) invalidate();
+                return false;
+            });
         }
 
         void setLabel(String s) { label = s; setContentDescription(s); invalidate(); }
@@ -220,12 +234,18 @@ final class Ui {
             if (Math.abs(target - mix) < 0.01f) mix = target;
             int accent = Theme.lerp(ThemeState.c[Theme.ACCENT], 0xFFE5484D, mix);
             int on = Theme.lerp(ThemeState.c[Theme.ON_ACCENT], 0xFFFFFFFF, mix);
-            r.set(0, 0, getWidth(), getHeight());
+            float depth = dpf(getContext(), 4) * ThemeState.keys, off = pressed ? depth * 0.6f : 0f;
+            float rad = (getHeight() - depth) * Math.min(0.5f, 0.2f + ThemeState.corner * 0.5f);
+            if (depth > 0.2f) {
+                r.set(0, depth, getWidth(), getHeight());
+                fill.setColor(El.darken(accent, 0.55f));
+                c.drawRoundRect(r, rad, rad, fill);
+            }
+            r.set(0, off, getWidth(), getHeight() - depth + off);
             fill.setColor(accent);
-            float rad = getHeight() * Math.min(0.5f, 0.28f + ThemeState.corner * 0.45f);
             c.drawRoundRect(r, rad, rad, fill);
             ink.setColor(on);
-            float cx = getWidth() / 2f, cy = getHeight() / 2f;
+            float cx = getWidth() / 2f, cy = (getHeight() - depth) / 2f + off;
             boolean moving = mix != target;
             if (state == LOADING) {
                 ink.setStyle(Paint.Style.STROKE);
@@ -250,6 +270,7 @@ final class Ui {
                 moving |= k < 1f;
             } else {
                 ink.setStyle(Paint.Style.FILL);
+                ink.setLetterSpacing(0.04f);
                 ink.setTextSize(17 * getResources().getConfiguration().fontScale * d);
                 c.drawText(label, cx, cy - (ink.ascent() + ink.descent()) / 2f, ink);
             }
@@ -278,7 +299,7 @@ final class Ui {
             setMinimumHeight(dp(c, 48));
             setClickable(true);
             setFocusable(true);
-            bg.setCornerRadius(dpf(c, 28));
+            bg.setCornerRadius(dpf(c, 14));
             setBackground(bg);
             paint();
             press(this);
@@ -328,7 +349,7 @@ final class Ui {
     private static void style(EditText e) {
         GradientDrawable g = new GradientDrawable();
         g.setColor(ThemeState.c[Theme.SURFACE_HI]);
-        g.setCornerRadius(dpf(e.getContext(), 16));
+        g.setCornerRadius(dpf(e.getContext(), 12));
         e.setBackground(g);
         e.setTextColor(ThemeState.c[Theme.TEXT]);
         e.setHintTextColor(Theme.alpha(ThemeState.c[Theme.TEXT_DIM], 0.75f));
@@ -339,6 +360,7 @@ final class Ui {
     static final class Swatch extends View {
         private final Theme theme;
         private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
         private float sel;
         private final Runnable tick = this::invalidate;
 
@@ -361,7 +383,7 @@ final class Ui {
         }
 
         @Override protected void onMeasure(int w, int h) {
-            setMeasuredDimension(dp(getContext(), 64), dp(getContext(), 78));
+            setMeasuredDimension(dp(getContext(), 80), dp(getContext(), 80));
         }
 
         @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); ThemeState.add(tick); }
@@ -371,27 +393,46 @@ final class Ui {
         @Override protected void onDraw(Canvas c) {
             float d = getResources().getDisplayMetrics().density;
             float cx = getWidth() / 2f, cy = 30 * d, rad = 24 * d;
+            int[] t = theme.c;
+            r.set(cx - rad, cy - rad, cx + rad, cy + rad);
             p.setStyle(Paint.Style.FILL);
-            p.setShader(new LinearGradient(cx, cy - rad, cx, cy + rad, theme.c[Theme.BG0], theme.c[Theme.BG1], Shader.TileMode.CLAMP));
-            c.drawCircle(cx, cy, rad, p);
+            p.setShader(new LinearGradient(cx, cy - rad, cx, cy + rad, t[Theme.BG0], t[Theme.BG1], Shader.TileMode.CLAMP));
+            c.drawRoundRect(r, 13 * d, 13 * d, p);
             p.setShader(null);
-            p.setColor(theme.c[Theme.ACCENT]);
-            c.drawCircle(cx, cy, rad * 0.42f, p);
+            // two keys on it: a plain one and one in the accent, each with its lip
+            float kw = rad * 0.62f, kh = rad * 0.5f, depth = 3 * d * theme.keys;
+            for (int i = 0; i < 2; i++) {
+                float kx = cx + (i == 0 ? -1 : 1) * rad * 0.34f, ky = cy + (i == 0 ? 0.12f : -0.1f) * rad;
+                int face = i == 0 ? t[Theme.PAD_FILL] | 0xFF000000 : t[Theme.ACCENT];
+                if (theme.keys == 0 && i == 0) face = Theme.alpha(t[Theme.TEXT], 0.35f);
+                if (depth > 0.1f) {
+                    r.set(kx - kw * 0.5f, ky - kh * 0.5f + depth, kx + kw * 0.5f, ky + kh * 0.5f + depth);
+                    p.setColor(i == 0 ? t[Theme.LIP] : El.darken(face, 0.55f));
+                    c.drawRoundRect(r, 4 * d, 4 * d, p);
+                }
+                r.set(kx - kw * 0.5f, ky - kh * 0.5f, kx + kw * 0.5f, ky + kh * 0.5f);
+                p.setColor(face);
+                c.drawRoundRect(r, 4 * d, 4 * d, p);
+            }
+            r.set(cx - rad, cy - rad, cx + rad, cy + rad);
             p.setStyle(Paint.Style.STROKE);
             p.setStrokeWidth(1.2f * d);
             p.setColor(Theme.alpha(ThemeState.c[Theme.TEXT], 0.25f));
-            c.drawCircle(cx, cy, rad - 0.6f * d, p);
-            if (sel > 0) { // selection ring grows out from the swatch
+            r.inset(0.6f * d, 0.6f * d);
+            c.drawRoundRect(r, 13 * d, 13 * d, p);
+            if (sel > 0) { // selection frame grows out from the swatch
                 p.setStrokeWidth(2.6f * d);
                 p.setColor(Theme.alpha(ThemeState.c[Theme.ACCENT], sel));
-                c.drawCircle(cx, cy, rad + (3f + 3f * sel) * d, p);
+                float g = (3f + 3f * sel) * d;
+                r.set(cx - rad - g, cy - rad - g, cx + rad + g, cy + rad + g);
+                c.drawRoundRect(r, (13 + 3 * sel) * d, (13 + 3 * sel) * d, p);
             }
             p.setStyle(Paint.Style.FILL);
             p.setTextAlign(Paint.Align.CENTER);
-            p.setTextSize(11.5f * d);
+            p.setTextSize(11f * d);
             p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             p.setColor(Theme.lerp(ThemeState.c[Theme.TEXT_DIM], ThemeState.c[Theme.TEXT], sel));
-            String n = theme.name.length() > 9 ? "Contrast" : theme.name;
+            String n = theme.name.equals("High contrast") ? "Contrast" : theme.name;
             c.drawText(n, cx, 70 * d, p);
         }
     }
@@ -421,8 +462,14 @@ final class Ui {
             setSelected(s);
             if (!animate) { sel = s ? 1 : 0; invalidate(); return; }
             ValueAnimator va = ValueAnimator.ofFloat(sel, s ? 1 : 0);
-            va.setDuration(240);
-            va.addUpdateListener(a -> { sel = (float) a.getAnimatedValue(); invalidate(); });
+            va.setDuration(320);
+            va.setInterpolator(new OvershootInterpolator(1.6f));
+            va.addUpdateListener(a -> {
+                sel = (float) a.getAnimatedValue();
+                setScaleX(1f + 0.025f * sel);
+                setScaleY(1f + 0.025f * sel);
+                invalidate();
+            });
             va.start();
         }
 
@@ -437,7 +484,7 @@ final class Ui {
         @Override protected void onDraw(Canvas c) {
             float d = getResources().getDisplayMetrics().density;
             int[] k = ThemeState.c;
-            float w = getWidth(), h = getHeight(), rad = 20 * d, pad = 8 * d;
+            float w = getWidth(), h = getHeight(), rad = 16 * d, pad = 8 * d;
             // card
             r.set(0, 0, w, h);
             p.setStyle(Paint.Style.FILL);
@@ -450,7 +497,7 @@ final class Ui {
             c.translate(pad, pad);
             clip.reset();
             r.set(0, 0, pw, ph);
-            clip.addRoundRect(r, 14 * d, 14 * d, Path.Direction.CW);
+            clip.addRoundRect(r, 10 * d, 10 * d, Path.Direction.CW);
             c.clipPath(clip);
             p.setShader(new LinearGradient(0, 0, 0, ph, k[Theme.BG0], k[Theme.BG1], Shader.TileMode.CLAMP));
             c.drawRect(0, 0, pw, ph, p);
@@ -462,8 +509,10 @@ final class Ui {
             p.setTextAlign(Paint.Align.LEFT);
             p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
             p.setTextSize(15.5f * d);
+            p.setLetterSpacing(0.02f);
             p.setColor(k[Theme.TEXT]);
             c.drawText(layout.name, 14 * d, pad + ph + 24 * d, p);
+            p.setLetterSpacing(0f);
             p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
             p.setTextSize(11.5f * d);
             p.setColor(k[Theme.TEXT_DIM]);
@@ -539,33 +588,122 @@ final class Ui {
         return sv;
     }
 
+    /** A slider with a flat track and a round keycap thumb that grows while you hold it. */
     static final class TSeek extends SeekBar {
-        private final Runnable tick = () -> {
-            int a = ThemeState.c[Theme.ACCENT];
-            setProgressTintList(ColorStateList.valueOf(a));
-            setThumbTintList(ColorStateList.valueOf(a));
-            setProgressBackgroundTintList(ColorStateList.valueOf(ThemeState.c[Theme.SURFACE_HI]));
-        };
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final Runnable tick = this::invalidate;
+        private float grow; // 0 resting .. 1 held
+        private ValueAnimator anim;
 
-        TSeek(Context c) { super(c); }
+        TSeek(Context c) {
+            super(c);
+            setBackground(null);
+            setPadding(dp(c, 16), 0, dp(c, 16), 0);
+            setThumb(null);
+            setProgressDrawable(null);
+            setSplitTrack(false);
+        }
 
-        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); ThemeState.add(tick); tick.run(); }
+        void held(boolean on) {
+            if (anim != null) anim.cancel();
+            anim = ValueAnimator.ofFloat(grow, on ? 1f : 0f);
+            anim.setDuration(on ? 140 : 320);
+            anim.setInterpolator(on ? new DecelerateInterpolator() : new OvershootInterpolator(2.2f));
+            anim.addUpdateListener(a -> { grow = (float) a.getAnimatedValue(); invalidate(); });
+            anim.start();
+        }
+
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); ThemeState.add(tick); }
 
         @Override protected void onDetachedFromWindow() { ThemeState.remove(tick); super.onDetachedFromWindow(); }
+
+        @Override protected synchronized void onDraw(Canvas c) {
+            float d = getResources().getDisplayMetrics().density;
+            int[] k = ThemeState.c;
+            float left = getPaddingLeft(), right = getWidth() - getPaddingRight(), cy = getHeight() / 2f;
+            float f = getMax() == 0 ? 0f : getProgress() / (float) getMax();
+            float x = left + (right - left) * f, th = 4 * d;
+            p.setStyle(Paint.Style.FILL);
+            r.set(left, cy - th / 2, right, cy + th / 2);
+            p.setColor(k[Theme.SURFACE_HI]);
+            c.drawRoundRect(r, th, th, p);
+            // fine ticks every tenth, like a fader scale
+            p.setColor(Theme.alpha(k[Theme.TEXT_DIM], 0.35f));
+            for (int i = 0; i <= 10; i++) c.drawRect(left + (right - left) * i / 10f - 0.5f * d, cy + 7 * d, left + (right - left) * i / 10f + 0.5f * d, cy + 10 * d, p);
+            r.set(left, cy - th / 2, x, cy + th / 2);
+            p.setColor(k[Theme.ACCENT]);
+            c.drawRoundRect(r, th, th, p);
+            float rad = (9f + 4f * grow) * d;
+            float depth = 2.5f * d * ThemeState.keys;
+            if (depth > 0.1f) {
+                p.setColor(El.darken(k[Theme.ACCENT], 0.55f));
+                c.drawCircle(x, cy + depth * (1f - grow * 0.6f), rad, p);
+            }
+            p.setColor(k[Theme.ACCENT]);
+            c.drawCircle(x, cy + depth * grow * 0.3f, rad, p);
+            p.setColor(Theme.alpha(k[Theme.ON_ACCENT], 0.9f));
+            c.drawCircle(x, cy + depth * grow * 0.3f, rad * 0.26f, p);
+        }
     }
 
-    static final class TSwitch extends Switch {
-        private final Runnable tick = () -> {
-            int[][] st = {{android.R.attr.state_checked}, {}};
-            setThumbTintList(new ColorStateList(st, new int[]{0xFFFFFFFF, ThemeState.c[Theme.TEXT_DIM]}));
-            setTrackTintList(new ColorStateList(st, new int[]{ThemeState.c[Theme.ACCENT], ThemeState.c[Theme.SURFACE_HI]}));
-        };
+    /** An on/off key: a pill whose knob slides across with a little overshoot. */
+    static final class TSwitch extends View {
+        private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final RectF r = new RectF();
+        private final Runnable tick = this::invalidate;
+        private boolean checked;
+        private float pos; // 0 off .. 1 on
+        private CompoundListener listener;
 
-        TSwitch(Context c) { super(c); }
+        interface CompoundListener { void changed(boolean on); }
 
-        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); ThemeState.add(tick); tick.run(); }
+        TSwitch(Context c) {
+            super(c);
+            setClickable(true);
+            setFocusable(true);
+            setOnClickListener(v -> toggle());
+            press(this);
+        }
+
+        boolean isChecked() { return checked; }
+
+        void setChecked(boolean on) {
+            if (on == checked) return;
+            checked = on;
+            ValueAnimator va = ValueAnimator.ofFloat(pos, on ? 1f : 0f);
+            va.setDuration(280);
+            va.setInterpolator(new OvershootInterpolator(1.8f));
+            va.addUpdateListener(a -> { pos = (float) a.getAnimatedValue(); invalidate(); });
+            va.start();
+            if (listener != null) listener.changed(on);
+        }
+
+        void toggle() { setChecked(!checked); }
+
+        void setInitial(boolean on) { checked = on; pos = on ? 1f : 0f; }
+
+        void setOnChanged(CompoundListener l) { listener = l; }
+
+        @Override protected void onMeasure(int w, int h) { setMeasuredDimension(dp(getContext(), 54), dp(getContext(), 32)); }
+
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); ThemeState.add(tick); }
 
         @Override protected void onDetachedFromWindow() { ThemeState.remove(tick); super.onDetachedFromWindow(); }
+
+        @Override protected void onDraw(Canvas c) {
+            float d = getResources().getDisplayMetrics().density;
+            int[] k = ThemeState.c;
+            float w = getWidth(), h = getHeight(), clamp = Math.max(0f, Math.min(1f, pos));
+            p.setStyle(Paint.Style.FILL);
+            r.set(0, 0, w, h);
+            p.setColor(Theme.lerp(k[Theme.SURFACE_HI], k[Theme.ACCENT], clamp));
+            c.drawRoundRect(r, h * 0.32f, h * 0.32f, p);
+            float kw = h * 0.74f, x0 = 3 * d, x1 = w - kw - 3 * d, kx = x0 + (x1 - x0) * pos;
+            p.setColor(Theme.lerp(k[Theme.TEXT_DIM], k[Theme.ON_ACCENT], clamp));
+            r.set(kx, 3 * d, kx + kw, h - 3 * d);
+            c.drawRoundRect(r, h * 0.24f, h * 0.24f, p);
+        }
     }
 
     private static LinearLayout row(Context c, String title, String sub, View control) {
@@ -588,10 +726,11 @@ final class Ui {
 
     private static LinearLayout toggle(Context c, String title, String sub, boolean on, java.util.function.Consumer<Boolean> set) {
         TSwitch sw = new TSwitch(c);
-        sw.setChecked(on);
-        sw.setOnCheckedChangeListener((b, v) -> set.accept(v));
+        sw.setInitial(on);
+        sw.setOnChanged(v -> set.accept(v));
         LinearLayout r = row(c, title, sub, sw);
         r.setOnClickListener(v -> sw.toggle());
+        sw.setOnClickListener(v -> sw.toggle());
         return r;
     }
 
@@ -611,11 +750,20 @@ final class Ui {
                 val.setText(fmt.apply(p + min));
                 if (user) set.accept(p + min);
             }
-            @Override public void onStartTrackingTouch(SeekBar s) { }
-            @Override public void onStopTrackingTouch(SeekBar s) { }
+            @Override public void onStartTrackingTouch(SeekBar s) {
+                sb.held(true);
+                val.animate().scaleX(1.18f).scaleY(1.18f).setDuration(120).start();
+                val.setPivotX(val.getWidth());
+                val.setTextColor(ThemeState.c[Theme.ACCENT]);
+            }
+            @Override public void onStopTrackingTouch(SeekBar s) {
+                sb.held(false);
+                val.animate().scaleX(1f).scaleY(1f).setDuration(260).setInterpolator(new OvershootInterpolator(2f)).start();
+                val.setTextColor(ThemeState.c[Theme.TEXT_DIM]);
+            }
         });
         box.addView(head);
-        box.addView(sb, new LinearLayout.LayoutParams(-1, dp(c, 36)));
+        box.addView(sb, new LinearLayout.LayoutParams(-1, dp(c, 44)));
         return box;
     }
 
@@ -643,8 +791,33 @@ final class Ui {
     static LinearLayout racing(Context c, Prefs prefs, Change changed, Runnable recenter) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.addView(toggle(c, "Tilt steering", "Turn the phone like a wheel; the screen halves become brake and gas",
-                prefs.tilt, v -> { prefs.tilt = v; prefs.save(); changed.run(); }));
+        TextView st = text(c, "Steering", Theme.TEXT, 15.5f, true);
+        st.setPadding(0, dp(c, 6), 0, dp(c, 4));
+        box.addView(st);
+        TextView sd = text(c, "Wheel: slide a thumb on the left half. Arrows: two big pads. Tilt: turn the phone.", Theme.TEXT_DIM, 12.5f, false);
+        sd.setPadding(0, 0, 0, dp(c, 10));
+        box.addView(sd);
+        LinearLayout modes = new LinearLayout(c);
+        Chip[] mc = new Chip[3];
+        String[] names = {"Wheel", "Arrows", "Tilt"};
+        int cur = prefs.tilt ? 2 : prefs.wheel ? 0 : 1;
+        for (int i = 0; i < 3; i++) {
+            Chip ch = new Chip(c, names[i]);
+            final int n = i;
+            ch.setSelectedAnimated(cur == i, false);
+            ch.setOnClickListener(v -> {
+                prefs.tilt = n == 2;
+                prefs.wheel = n == 0;
+                prefs.save();
+                for (Chip o : mc) o.setSelectedAnimated(o == ch, true);
+                changed.run();
+            });
+            mc[i] = ch;
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
+            if (i > 0) lp.leftMargin = dp(c, 8);
+            modes.addView(ch, lp);
+        }
+        box.addView(modes, new LinearLayout.LayoutParams(-1, -2));
         box.addView(slider(c, "Tilt sensitivity", 0, 100, prefs.tiltSens, v -> v + "%", v -> {
             prefs.tiltSens = v; prefs.save();
         }));
@@ -660,10 +833,13 @@ final class Ui {
     static LinearLayout comfort(Context c, Prefs prefs, Change changed) {
         LinearLayout box = new LinearLayout(c);
         box.setOrientation(LinearLayout.VERTICAL);
+        box.addView(slider(c, "Key transparency", 0, 70, prefs.keyTrans, v -> v + "%", v -> {
+            prefs.keyTrans = v; prefs.save(); changed.run();
+        }));
         box.addView(slider(c, "Button size", 70, 140, Math.round(prefs.scale * 100), v -> v + "%", v -> {
             prefs.scale = v / 100f; prefs.save(); changed.run();
         }));
-        box.addView(slider(c, "Opacity", 30, 100, Math.round(prefs.opacity * 100), v -> v + "%", v -> {
+        box.addView(slider(c, "Overall opacity", 30, 100, Math.round(prefs.opacity * 100), v -> v + "%", v -> {
             prefs.opacity = v / 100f; prefs.save(); changed.run();
         }));
         box.addView(toggle(c, "Connect automatically", "Join a paired PC as soon as it is found", prefs.autoConnect, v -> { prefs.autoConnect = v; prefs.save(); }));

@@ -44,6 +44,8 @@ final class PadView extends View {
 
     private int pingMs = -1;
     private long lastFrame;
+    private long introAt;     // when the current layout started to appear
+    private static final long STAGGER = 34, RISE_MS = 360;
     private LinearGradient bg;
     private int bg0, bg1, bgH;
     private final Paint bgPaint = new Paint();
@@ -95,9 +97,12 @@ final class PadView extends View {
     void setLayout(Layout l) {
         layout = l;
         builtTilt = prefs.tilt && l.id.equals("racing");
+        builtWheel = prefs.wheel && !prefs.tilt && l.id.equals("racing");
         Layout.tilt = builtTilt;
+        Layout.wheel = builtWheel;
         els = l.build();
         Layout.tilt = false;
+        Layout.wheel = false;
         sel = null;
         loadEdits();
         ArrayList<Btn> b = new ArrayList<>();
@@ -118,6 +123,8 @@ final class PadView extends View {
         releaseAll();
         relayout();
         updateTilt();
+        introAt = SystemClock.uptimeMillis();
+        invalidate();
     }
 
     /** Re-reads size, opacity and handedness from the settings. */
@@ -127,9 +134,10 @@ final class PadView extends View {
         m.d = getResources().getDisplayMetrics().density;
         m.scale = prefs.scale;
         m.opacity = prefs.opacity;
+        m.trans = prefs.keyTrans / 100f;
         m.mirror = prefs.mirror;
         m.margin = 10 * m.d;
-        if (layout.id.equals("racing") && builtTilt != prefs.tilt) { setLayout(layout); return; }
+        if (layout.id.equals("racing") && (builtTilt != prefs.tilt || builtWheel != (prefs.wheel && !prefs.tilt))) { setLayout(layout); return; }
         if (m.w == 0) return;
         for (El e : els) e.place(m);
         float pw = 104 * m.d, ph = 38 * m.d;
@@ -162,7 +170,7 @@ final class PadView extends View {
 
     // ---------------- tilt steering ----------------
 
-    private boolean builtTilt, tiltOn;
+    private boolean builtTilt, builtWheel, tiltOn;
     private float tiltX;            // -1..1, what the phone's angle asks for
     private float tiltAngle, tiltZero; // smoothed screen-plane angle and the angle chosen as straight ahead, degrees
     private android.hardware.SensorManager sensors;
@@ -274,7 +282,7 @@ final class PadView extends View {
         releaseAll();
     }
 
-    private String editKey() { return layout.id + (builtTilt ? "-tilt" : ""); }
+    private String editKey() { return layout.id + (builtTilt ? "-tilt" : builtWheel ? "-wheel" : ""); }
 
     private void saveEdits() {
         StringBuilder sb = new StringBuilder();
@@ -462,9 +470,10 @@ final class PadView extends View {
             return;
         }
         for (DPad d : dpads) if (d.wants(x, y)) { d.ptr = id; d.dirs = d.dirsAt(x, y); return; }
-        for (Steer s : steers) if (s.wants(x, y)) { s.ptr = id; s.touch(x); return; }
-        // A button under the finger wins over a floating stick zone; the stick takes empty space.
+        for (Steer s : steers) if (!s.wheel && s.wants(x, y)) { s.ptr = id; s.touch(x, y); return; }
+        // A button under the finger wins over a floating zone (wheel, brake, stick); the zone takes empty space.
         if (buttonAt(x, y) != null) return;
+        for (Steer s : steers) if (s.wheel && s.wants(x, y)) { s.ptr = id; s.touch(x, y); return; }
         for (Stick s : sticks) if (s.wants(x, y)) { s.down(id, x, y, m); return; }
     }
 
@@ -474,7 +483,7 @@ final class PadView extends View {
             return;
         }
         for (DPad d : dpads) if (d.ptr == id) d.dirs = d.dirsAt(x, y);
-        for (Steer s : steers) if (s.ptr == id) s.touch(x);
+        for (Steer s : steers) if (s.ptr == id) s.touch(x, y);
         for (Stick s : sticks) if (s.ptr == id) s.move(x, y);
     }
 
@@ -575,7 +584,8 @@ final class PadView extends View {
             bg = new LinearGradient(0, 0, 0, bgH, bg0, bg1, Shader.TileMode.CLAMP);
             bgPaint.setShader(bg);
         }
-        c.drawRect(0, 0, getWidth(), getHeight(), bgPaint);
+        if (racingStrict()) c.drawColor(0xFF0A0B0D);
+        else c.drawRect(0, 0, getWidth(), getHeight(), bgPaint);
         if (bgImage != null) { // cover the whole screen, cropping the long side, then darken so buttons stay readable
             float vw = getWidth(), vh = getHeight(), bw = bgImage.getWidth(), bh = bgImage.getHeight();
             float scale = Math.max(vw / bw, vh / bh);
@@ -589,10 +599,25 @@ final class PadView extends View {
 
         boolean animating = false;
         // on a picture, put a plate behind each control: dark under light glyphs, light under dark ones
-        int scrimColor = bgImage == null ? 0 : El.onColor(k[Theme.PAD_GLYPH]);
-        for (El e : els) {
-            if (scrimColor != 0) e.scrim(c, m, scrimColor);
-            e.draw(c, m, dt);
+        int scrimColor = 0; // no plates behind controls: the keys themselves are denser over a picture
+        m.onPicture = bgImage != null;
+        for (int i = 0; i < els.length; i++) {
+            El e = els[i];
+            // a new layout builds itself: each control fades and grows into place, one after another
+            float a = Math.min(1f, Math.max(0f, (now - introAt - i * STAGGER) / (float) RISE_MS));
+            if (a < 1f) {
+                animating = true;
+                float eased = 1f - (1f - a) * (1f - a) * (1f - a);
+                float sc = 0.82f + 0.18f * eased;
+                int save = c.saveLayerAlpha(0, 0, getWidth(), getHeight(), (int) (255 * eased));
+                c.scale(sc, sc, e.cx, e.cy);
+                if (scrimColor != 0) e.scrim(c, m, scrimColor);
+                e.draw(c, m, dt);
+                c.restoreToCount(save);
+            } else {
+                if (scrimColor != 0) e.scrim(c, m, scrimColor);
+                e.draw(c, m, dt);
+            }
             animating |= e.animating;
         }
         for (Steer st : steers) if (st.changed) { send(); break; }
@@ -608,13 +633,39 @@ final class PadView extends View {
     }
 
     /** The menu button doubles as the connection indicator: a coloured dot and the round trip time. */
+    private boolean racingStrict() { return layout != null && layout.id.equals("racing") && ThemeState.theme != null && ThemeState.theme.strict; }
+
     private void drawMenuPill(Canvas c) {
         int[] k = ThemeState.c;
-        float d = m.d, s = 1f - 0.06f * menuP;
+        float d = m.d, s = 1f - (racingStrict() ? 0.04f : 0.06f) * menuP;
         float cx = menuRect.centerX(), cy = menuRect.centerY(), hw = menuRect.width() / 2 * s, hh = menuRect.height() / 2 * s;
-        El.shape(c, m, cx - hw, cy - hh, cx + hw, cy + hh, hh,
-                Theme.lerp(Theme.alpha(k[Theme.SURFACE], 0.55f / Math.max(0.01f, m.opacity)), k[Theme.PAD_FILL_DOWN], menuP * 0.6f),
-                Theme.alpha(k[Theme.PAD_STROKE], 0.7f));
+        float rad = hh * Math.min(1f, 0.55f + ThemeState.corner);
+        boolean quiet = racingStrict();
+        if (quiet) {
+            // minimal: a dark translucent pill with the connection dot and the latency, nothing else
+            float qw = 46 * d * s;
+            El.R.set(cx - qw, cy - hh, cx + qw, cy + hh);
+            El.FILL.setColor(0x14FFFFFF);
+            c.drawRoundRect(El.R, hh, hh, El.FILL);
+            int dotq = pingMs < 0 ? 0xFF8A8F98 : pingMs <= 25 ? 0xFF22C55E : pingMs <= 60 ? 0xFFF59E0B : 0xFFEF4444;
+            El.FILL.setColor(dotq);
+            c.drawCircle(cx - qw + 17 * d, cy, 4.5f * d, El.FILL);
+            El.label(c, pingMs < 0 ? "--" : pingMs + " ms", cx + 8 * d, cy, 12.5f * d, 0xFFFFFFFF, 0.9f);
+            if (pingMs < 0) El.label(c, "Reconnecting…", cx, menuRect.bottom + 14 * d, 11.5f * d, 0xFFF5B942, 1f);
+            return;
+        }
+        if (false) {
+            rad = 12 * d;
+            El.slab(c, m, cx - hw, cy - hh, cx + hw, cy + hh, rad, menuP, 0);
+        } else {
+            float depth = 2.1f * d * ThemeState.keys, off = depth * (menuP - 0.5f);
+            El.lip(c, m, cx - hw, cy - hh, cx + hw, cy + hh, rad, Theme.withAlpha(k[Theme.LIP], 0x99), depth);
+            El.shape(c, m, cx - hw, cy - hh + off, cx + hw, cy + hh + off, rad,
+                    Theme.lerp(ThemeState.keys > 0.5f ? k[Theme.PAD_FILL] : Theme.alpha(k[Theme.SURFACE], 0.55f / Math.max(0.01f, m.opacity)),
+                            k[Theme.PAD_FILL_DOWN], menuP * 0.6f),
+                    Theme.alpha(k[Theme.PAD_STROKE], 0.7f));
+            cy += off;
+        }
         // three lines
         El.LINE.setStrokeCap(Paint.Cap.ROUND);
         El.LINE.setStrokeWidth(2f * d);

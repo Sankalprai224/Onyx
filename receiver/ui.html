@@ -3,182 +3,128 @@
 <link rel="icon" href="/icon.svg?v=4" type="image/svg+xml">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-:root{
-  --bg:#070916;--ink:#eaf0ff;--dim:#8f9bbd;--line:#ffffff14;--glass:#ffffff0d;
-  --teal:#ff5c6c;--mint:#ffe1e4;--violet:#ff7a5c;--blue:#ff7a5c;--amber:#ffb92e;--coral:#ff5c6c;--green:#1fd39e;--sky:#3a55b8;--ok:#5bd16b;--warn:#f5b942;--bad:#ff6b6b;
-}
+:root{--bg:#0C0D10;--s1:#16181D;--s2:#1E2025;--ink:#fff;--dim:#8A8F98;--line:#ffffff12;--acc:#FF5A3C;--warn:#FFB020}
 *{box-sizing:border-box}
-html,body{margin:0;min-height:100%}
-body{font:14px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);
-  -webkit-font-smoothing:antialiased;overflow-x:hidden}
-/* aurora */
-.aurora{position:fixed;inset:0;z-index:-2;background:
-  radial-gradient(60% 45% at 90% -5%,#ff5c6c33,transparent 70%),
-  radial-gradient(55% 50% at 0% 30%,#3a55b840,transparent 70%),
-  radial-gradient(70% 55% at 30% 115%,#ff5c6c26,transparent 70%),
-  linear-gradient(180deg,#131c38,#0a0f20)}
-.orb{position:fixed;z-index:-1;width:150px;height:150px;border-radius:50%;filter:blur(34px);opacity:.34;animation:drift 16s ease-in-out infinite}
-.o1{left:-40px;top:24%;background:var(--sky)}.o2{right:-50px;top:46%;background:var(--coral);animation-delay:-5s}
-.o3{left:8%;top:78%;background:#ff5c6c;animation-delay:-9s}.o4{right:6%;top:6%;background:#3a55b8;animation-delay:-12s;width:110px;height:110px}
-@keyframes drift{0%,100%{transform:translate(0,0)}50%{transform:translate(18px,-34px)}}
-main{max-width:470px;margin:0 auto;padding:22px 20px 26px}
-header{display:flex;align-items:center;gap:14px;margin-bottom:18px;animation:in .6s both}
-.logo{width:56px;height:56px;border-radius:15px;flex:none;box-shadow:0 8px 30px #ff5c6c44,0 0 0 1px #ffffff1a}
-h1{margin:0;font-size:25px;letter-spacing:-.3px;background:linear-gradient(90deg,#fff,var(--mint));-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--dim);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:190px}
-.pill{margin-left:auto;white-space:nowrap;display:flex;align-items:center;gap:8px;background:var(--glass);border:1px solid var(--line);
-  padding:7px 13px;border-radius:99px;font-size:12.5px;font-weight:600;backdrop-filter:blur(10px)}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--dim);box-shadow:0 0 10px currentColor}
-.card{background:var(--glass);border:1px solid var(--line);border-radius:22px;padding:18px;margin-bottom:12px;
-  backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:in .6s both}
-.card:nth-of-type(2){animation-delay:.05s}.card:nth-of-type(3){animation-delay:.1s}.card:nth-of-type(4){animation-delay:.15s}.card:nth-of-type(5){animation-delay:.2s}
-@keyframes in{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
-/* hero */
-.hero{display:flex;align-items:center;gap:18px;padding:20px;position:relative;overflow:hidden;transition:background .5s,border-color .5s}
-.hero.ok{background:linear-gradient(135deg,#1f5a3a66,var(--glass));border-color:#5bd16b55}
-.hero.warn{background:linear-gradient(135deg,#6b4c1466,var(--glass));border-color:#f5b94255}
-.hero .t{flex:1;min-width:0}
-.hero h2{margin:0 0 4px;font-size:19px}
-.hero p{margin:0;color:var(--dim);font-size:13px}
-.radar{position:relative;width:74px;height:74px;flex:none;display:grid;place-items:center}
-.radar i{position:absolute;inset:0;border-radius:50%;border:2px solid var(--teal);opacity:0;animation:ping 2.6s ease-out infinite}
-.radar i:nth-child(2){animation-delay:.87s}.radar i:nth-child(3){animation-delay:1.74s}
-@keyframes ping{0%{transform:scale(.35);opacity:.8}100%{transform:scale(1.15);opacity:0}}
-.radar .core{position:relative;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;
-  background:linear-gradient(145deg,var(--teal),var(--blue));box-shadow:0 0 24px #ff5c6c88;transition:.4s}
-.radar svg{width:24px;height:24px;fill:#fff}
-.hero.ok .radar i{border-color:var(--ok);animation-duration:1.8s}
-.hero.ok .radar .core{background:linear-gradient(145deg,#8af59a,#2fae52);box-shadow:0 0 26px #5bd16b99}
-.hero.warn .radar i{animation:none}
-.hero.warn .radar .core{background:linear-gradient(145deg,#ffd878,#e0951a);box-shadow:0 0 22px #f5b94288}
-/* code */
-.label{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim);font-weight:700;margin-bottom:12px}
-.code{display:flex;justify-content:center;align-items:center;gap:7px;margin:6px 0 12px}
-.code b{width:34px;height:46px;display:grid;place-items:center;border-radius:11px;font:700 24px ui-monospace,Consolas,monospace;
-  background:linear-gradient(180deg,#ffffff14,#ffffff06);border:1px solid var(--line);color:var(--mint);
-  text-shadow:0 0 14px #ff5c6c77;animation:pop .5s both}
-.code span{width:10px;height:2px;background:var(--dim);border-radius:2px}
-@keyframes pop{from{transform:scale(.6);opacity:0}to{transform:none;opacity:1}}
-.hint{color:var(--dim);font-size:12.5px;text-align:center}
-/* rows */
-.row{display:flex;align-items:center;gap:12px;padding:11px 0;border-top:1px solid var(--line)}
-.row:first-of-type{border-top:0;padding-top:0}
-.ic{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;flex:none;font-size:14px}
-.ic.ok{background:#5bd16b26;color:var(--ok);box-shadow:0 0 12px #5bd16b33}.ic.bad{background:#f5b94226;color:var(--warn)}
-.row .t{flex:1;min-width:0}.row .t small{display:block;color:var(--dim);font-size:12px}
-button{font:inherit;font-weight:600;border:0;border-radius:99px;padding:8px 16px;background:#ffffff14;color:var(--ink);cursor:pointer;
-  transition:transform .1s,background .2s,box-shadow .2s}
-button:hover{background:#ffffff22}button:active{transform:scale(.96)}
-button.pri{background:linear-gradient(135deg,var(--teal),var(--blue));color:#fff;box-shadow:0 4px 18px #ff5c6c55}
-button.pri:hover{box-shadow:0 6px 24px #ff5c6c88}
-button.ghost{background:transparent;color:var(--dim)}button.ghost:hover{color:var(--ink);background:#ffffff0d}
-.chips{display:flex;flex-wrap:wrap;gap:8px}
-.chip{display:flex;align-items:center;gap:8px;padding:7px 12px;border-radius:99px;background:#ffffff0d;border:1px solid var(--line);
-  font:12.5px ui-monospace,Consolas,monospace}
-.chip em{font:600 11px "Segoe UI",system-ui,sans-serif;font-style:normal;color:var(--dim)}
-.sw{position:relative;width:46px;height:27px;background:#3a4560;border-radius:99px;cursor:pointer;transition:background .25s;flex:none}
-.sw::after{content:"";position:absolute;top:3px;left:3px;width:21px;height:21px;border-radius:50%;background:#fff;transition:transform .25s;box-shadow:0 2px 6px #0006}
-.sw.on{background:linear-gradient(135deg,var(--teal),var(--blue))}.sw.on::after{transform:translateX(19px)}
-.actions{display:flex;gap:10px;justify-content:space-between;margin-top:14px}
-details{margin-top:6px;color:var(--dim);font-size:12px}summary{cursor:pointer;text-align:center;padding:6px}
-pre{white-space:pre-wrap;background:#0005;border-radius:12px;padding:10px;max-height:150px;overflow:auto;margin:8px 0 0;font:11.5px/1.5 ui-monospace,Consolas,monospace}
-.toast{position:fixed;left:50%;bottom:18px;transform:translate(-50%,40px);background:#1b2140;border:1px solid var(--line);padding:10px 16px;border-radius:99px;opacity:0;transition:.3s;font-size:13px;z-index:9}
+html,body{margin:0;height:100%}
+body{font:13.5px/1.45 "Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);
+  -webkit-font-smoothing:antialiased;overflow:hidden;user-select:none}
+main{height:100%;display:flex;flex-direction:column;padding:18px 20px 14px;max-width:460px;margin:0 auto}
+header{display:flex;align-items:center;gap:12px}
+.logo{width:34px;height:34px;border-radius:9px;flex:none}
+h1{margin:0;font-size:16px;font-weight:700;letter-spacing:.2em}
+.sub{color:var(--dim);font:11.5px ui-monospace,Consolas,monospace;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:300px}
+.status{margin-top:22px;display:flex;align-items:flex-start;gap:12px}
+.led{width:10px;height:10px;border-radius:50%;background:#3A3D44;margin-top:7px;flex:none;transition:background .3s,box-shadow .3s}
+.on .led{background:var(--acc);box-shadow:0 0 10px var(--acc)}
+.status h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
+.tele{font:11.5px ui-monospace,Consolas,monospace;color:var(--dim);margin-top:3px;letter-spacing:.04em;text-transform:uppercase}
+.panel{margin-top:18px;background:var(--s1);border-radius:12px;padding:16px;border:1px solid var(--line)}
+.label{font:600 10.5px ui-monospace,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
+.code{display:flex;gap:6px;margin:12px 0 4px;font:600 26px ui-monospace,Consolas,monospace;letter-spacing:.06em;align-items:center}
+.code b{min-width:30px;height:44px;display:grid;place-items:center;background:var(--s2);border-radius:7px;border-bottom:2px solid #0006;color:#fff;font-weight:600}
+.code span{width:8px;height:2px;background:var(--dim)}
+.hint{color:var(--dim);font-size:12px}
+.btnrow{display:flex;gap:8px;margin-top:12px}
+button{font:inherit;font-weight:600;font-size:12.5px;border:0;border-radius:8px;padding:8px 14px;background:var(--s2);color:var(--ink);cursor:pointer;
+  box-shadow:inset 0 1px 0 #ffffff14;transition:transform .08s,background .15s}
+button:hover{background:#262930}button:active{transform:translateY(1px)}
+button.pri{background:var(--acc);color:#1A0800;box-shadow:inset 0 1px 0 #ffffff40}
+button.pri:hover{background:#ff6d52}
+button.ghost{background:transparent;box-shadow:none;color:var(--dim);padding:8px 6px}button.ghost:hover{color:#fff;background:transparent}
+.net{margin-top:14px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.addr{display:flex;align-items:center;gap:8px;background:var(--s1);border:1px solid var(--line);border-radius:8px;padding:6px 6px 6px 11px;font:12.5px ui-monospace,Consolas,monospace;cursor:pointer}
+.addr em{font:600 10px ui-monospace,Consolas,monospace;font-style:normal;color:var(--dim);letter-spacing:.1em;text-transform:uppercase}
+.addr svg{width:15px;height:15px;fill:var(--dim);margin-left:2px}.addr:hover svg{fill:#fff}
+.alert{margin-top:14px;display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;background:#FFB02014;border:1px solid #FFB02040}
+.alert b{display:block;font-weight:600}.alert small{color:var(--dim);font-size:12px}.alert div{flex:1}
+.spacer{flex:1}
+footer{border-top:1px solid var(--line);padding-top:10px;margin-top:12px;display:flex;align-items:center;gap:10px}
+.ok{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:12px}
+.ok i{width:6px;height:6px;border-radius:50%;background:#4ADE80;display:block}
+.sw{position:relative;width:34px;height:20px;background:#2A2D34;border-radius:6px;cursor:pointer;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:4px;background:#C9CCD2;transition:transform .2s}
+.sw.on{background:var(--acc)}.sw.on::after{transform:translateX(14px);background:#fff}
+.set{display:flex;align-items:center;gap:9px;color:var(--dim);font-size:12px;cursor:pointer}
+.quit{margin-left:auto}.quit:hover{color:#ff6b6b}
+details{color:var(--dim);font-size:11.5px}summary{cursor:pointer;list-style:none;font:10.5px ui-monospace,Consolas,monospace;letter-spacing:.1em;text-transform:uppercase}
+pre{position:fixed;left:16px;right:16px;bottom:52px;white-space:pre-wrap;background:#000d;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:200px;overflow:auto;font:11px/1.5 ui-monospace,Consolas,monospace;user-select:text}
+.toast{position:fixed;left:50%;bottom:54px;transform:translate(-50%,30px);background:var(--s2);border:1px solid var(--line);padding:8px 14px;border-radius:8px;opacity:0;transition:.25s;font-size:12.5px;z-index:9}
 .toast.show{opacity:1;transform:translate(-50%,0)}
-.ver{text-align:center;color:#ffffff40;font-size:11px;margin-top:6px}
-@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+.hide{display:none!important}
 </style></head><body>
-<div class="aurora"></div>
-<div class="orb o1"></div><div class="orb o2"></div><div class="orb o3"></div><div class="orb o4"></div>
 <main>
 <header>
  <img class="logo" src="/icon.svg?v=4" alt="">
- <div><h1>Onyx</h1><div class="sub" id="host">Phone as a game controller</div></div>
- <div class="pill"><span class="dot" id="pdot"></span><span id="ptxt">Starting…</span></div>
+ <div><h1>ONYX</h1><div class="sub" id="host"></div></div>
 </header>
 
-<div class="card hero" id="hero">
- <div class="radar"><i></i><i></i><i></i><div class="core"><svg viewBox="0 0 24 24" id="hico"><path d="M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm5 17.500a1.200 1.200 0 1 0 0-2.400 1.200 1.200 0 0 0 0 2.400zM7 5v11h10V5z"/></svg></div></div>
- <div class="t"><h2 id="h2">Starting…</h2><p id="hp"></p></div>
-</div>
+<div class="status" id="status"><div class="led"></div><div><h2 id="h2">Starting…</h2><div class="tele" id="tele"></div></div></div>
 
-<div class="card">
+<div class="panel" id="pair">
  <div class="label">Pairing code</div>
  <div class="code" id="code"></div>
- <div class="hint">Type this once in the Onyx app on your phone. After that it connects on its own.</div>
- <div class="actions" style="justify-content:center"><button id="copy">Copy code</button></div>
+ <div class="hint">Type it once in the Onyx app. After that it connects on its own.</div>
+ <div class="btnrow"><button class="pri" id="copy">Copy code</button><button id="newcode">New code</button></div>
 </div>
+<div class="btnrow hide" id="pairBtn"><button id="showPair">Pair new device</button></div>
 
-<div class="card">
- <div class="label">Checks</div>
- <div class="row" id="rDriver"></div>
- <div class="row" id="rFw"></div>
-</div>
+<div class="net" id="addrs"></div>
 
-<div class="card">
- <div class="label">This PC on the network</div>
- <div class="chips" id="addrs"></div>
- <div class="hint" style="text-align:left;margin-top:10px">Phones on the same Wi-Fi find this PC by themselves. You only need an address if one doesn't.</div>
-</div>
+<div class="alert hide" id="alert"><div><b id="aT"></b><small id="aS"></small></div><button class="pri" id="aB"></button></div>
 
-<div class="card">
- <div class="row" style="border:0;padding:0 0 4px"><div class="t">Start with Windows<small>Ready whenever the PC is on</small></div><div class="sw" id="auto"></div></div>
- <div class="actions"><button id="newcode">New code</button><button class="ghost" id="quit">Quit Onyx</button></div>
-</div>
-<details><summary>Details</summary><pre id="log"></pre></details>
-<div class="ver" id="ver"></div>
+<div class="spacer"></div>
+<footer>
+ <div class="ok" id="okline"><i></i><span>Driver and network OK</span></div>
+ <div class="set" id="autoRow"><div class="sw" id="auto"></div>Start with Windows</div>
+ <button class="ghost quit" id="quit">Quit</button>
+</footer>
+<details style="margin-top:6px"><summary>Details · <span id="ver"></span></summary><pre id="log"></pre></details>
 </main><div class="toast" id="toast"></div>
 <script>
 const $=id=>document.getElementById(id);
 const post=(p,t)=>fetch(p,{method:'POST',headers:{'X-Padlink':'1'}}).then(()=>t&&toast(t));
-function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2400)}
-let S=null,lastCode='';
-const PHONE='M7 2h10a2 2 0 0 1 2 2v16a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2zm5 17.500a1.200 1.200 0 1 0 0-2.400 1.200 1.200 0 0 0 0 2.400zM7 5v11h10V5z';
-const CHECK='M9.500 16.200 5.300 12l-1.400 1.400 5.600 5.600L20.100 8.400 18.700 7z';
-const WARN='M12 2 1 21h22zm1 15h-2v-2h2zm0-4h-2V9h2z';
-function row(el,ok,title,sub,btn,fn){
-  el.innerHTML='<div class="ic '+(ok?'ok':'bad')+'">'+(ok?'✓':'!')+'</div><div class="t">'+title+'<small>'+sub+'</small></div>';
-  if(!ok&&btn){const b=document.createElement('button');b.className='pri';b.textContent=btn;b.onclick=fn;el.appendChild(b)}
-}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200)}
+let S=null,lastCode='',forcePair=false;
+const COPY='<svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z"/></svg>';
 function setCode(c){
   if(c===lastCode)return;lastCode=c;
   const k=c.replace('-','');let h='';
-  for(let i=0;i<k.length;i++){h+='<b style="animation-delay:'+(i*40)+'ms">'+k[i]+'</b>';if(i===3)h+='<span></span>'}
+  for(let i=0;i<k.length;i++){h+='<b>'+k[i]+'</b>';if(i===3)h+='<span></span>'}
   $('code').innerHTML=h;
 }
 function render(s){
   S=s;
   $('host').textContent=s.name;$('ver').textContent='Onyx '+s.version;
   setCode(s.code);
-  const ph=s.phones,hero=$('hero');
-  let pill,col,icon=PHONE;
-  if(ph.length){
-    hero.className='card hero ok';
+  const ph=s.phones,conn=ph.length>0;
+  $('status').className='status'+(conn?' on':'');
+  if(conn){
     $('h2').textContent='Phone connected';
-    $('hp').textContent=ph.map(p=>'Player '+p.player+' · '+p.addr+(p.playing?' · playing':'')).join('   ');
-    pill='Connected';col='var(--ok)';icon=CHECK;
-  }else if(!s.driver){
-    hero.className='card hero warn';
-    $('h2').textContent='One thing left';
-    $('hp').textContent='Install the controller driver below so games can see the pad.';
-    pill='Needs driver';col='var(--warn)';icon=WARN;
+    $('tele').textContent=ph.map(p=>'Player '+p.player+' · '+p.addr+(s.dry?' · test mode':' · XInput')).join('   ');
   }else{
-    hero.className='card hero';
-    $('h2').textContent='Ready for your phone';
-    $('hp').textContent='Open Onyx on your phone. It finds this PC by itself.';
-    pill='Waiting for phone';col='var(--teal)';
+    $('h2').textContent=s.driver?'Waiting for phone':'Setup needed';
+    $('tele').textContent=s.driver?'Open Onyx on the phone':'Install the controller driver';
   }
-  $('hico').firstElementChild.setAttribute('d',icon);
-  $('ptxt').textContent=pill;$('pdot').style.background=col;$('pdot').style.color=col;
-  row($('rDriver'),s.driver,'Virtual controller driver',s.driver?(s.dry?'Test mode (no real pad)':'ViGEmBus is installed'):'Games need it to see a gamepad','Get driver',()=>{post('/api/driver','Opening the download page…')});
-  row($('rFw'),s.firewall,'Windows lets the phone in',s.firewall?'Allowed on your home network':'Windows may block the phone on Wi-Fi','Allow',()=>{post('/api/firewall','Approve the Windows prompt')});
-  $('addrs').innerHTML=s.addrs.map(a=>'<div class="chip">'+a.ip+'<em>'+(a.kind==='burrow'?'Burrow':'Wi-Fi / LAN')+'</em></div>').join('')||'<div class="hint">No network found</div>';
+  // the big code only while nobody is connected (or when asked for)
+  const showPair=!conn||forcePair;
+  $('pair').classList.toggle('hide',!showPair);
+  $('pairBtn').classList.toggle('hide',showPair);
+  if(!conn)forcePair=false;
+  $('addrs').innerHTML=s.addrs.map(a=>'<div class="addr" data-ip="'+a.ip+'" title="Copy address">'+a.ip+'<em>'+(a.kind==='burrow'?'Burrow':'LAN')+'</em>'+COPY+'</div>').join('');
+  document.querySelectorAll('.addr').forEach(e=>e.onclick=()=>navigator.clipboard.writeText(e.dataset.ip).then(()=>toast('Address copied')));
+  // checks only matter when they fail
+  const bad=!s.driver?['Controller driver missing','Games need it to see a gamepad.','Get driver',()=>post('/api/driver','Opening the download page…')]
+    :!s.firewall?['Windows may block the phone','Allow Onyx through the firewall.','Allow',()=>post('/api/firewall','Approve the Windows prompt')]:null;
+  $('alert').classList.toggle('hide',!bad);$('okline').classList.toggle('hide',!!bad);
+  if(bad){$('aT').textContent=bad[0];$('aS').textContent=bad[1];$('aB').textContent=bad[2];$('aB').onclick=bad[3]}
   $('auto').classList.toggle('on',s.autostart);
   $('log').textContent=s.log.join('\n');
 }
-async function tick(){try{const r=await fetch('/api/state');render(await r.json())}catch(e){$('ptxt').textContent='Not running';$('pdot').style.background='var(--bad)'}}
+async function tick(){try{const r=await fetch('/api/state');render(await r.json())}catch(e){$('h2').textContent='Not running'}}
 $('copy').onclick=()=>{navigator.clipboard.writeText(S.code.replace('-','')).then(()=>toast('Code copied'))};
+$('showPair').onclick=()=>{forcePair=true;render(S)};
 $('newcode').onclick=()=>{if(confirm('Make a new code? Phones will need the new one.'))post('/api/newcode','New code made').then(tick)};
-$('quit').onclick=()=>{post('/api/quit').then(()=>{document.body.innerHTML='<div class="aurora"></div><main><div class="card hero"><div class="t"><h2>Padlink stopped</h2><p>You can close this window.</p></div></div></main>'})};
-$('auto').onclick=()=>{post('/api/autostart?on='+(S.autostart?0:1)).then(tick)};
+$('quit').onclick=()=>{post('/api/quit').then(()=>{document.body.innerHTML='<main><div class="status"><div class="led"></div><div><h2>Onyx stopped</h2><div class="tele">You can close this window</div></div></div></main>'})};
+$('autoRow').onclick=()=>{post('/api/autostart?on='+(S.autostart?0:1)).then(tick)};
 tick();setInterval(tick,700);
 </script></body></html>

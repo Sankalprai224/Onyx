@@ -31,12 +31,12 @@ final class DPad extends El {
         return d;
     }
 
+    private static final Path CROSS = new Path(), BAR = new Path();
+
+    /** One solid cross, like the pad on a real controller: the arm you press lights up and dips. */
     @Override void draw(Canvas c, Metrics m, float dt) {
         int[] masks = {Bit.UP, Bit.DOWN, Bit.LEFT, Bit.RIGHT};
         boolean moving = false;
-        float s = hw * 2;
-        float armW = s * 0.31f, gap = s * 0.045f, inner = armW * 0.5f + gap, outer = s * 0.5f;
-        int[] k = ThemeState.c;
         for (int i = 0; i < 4; i++) {
             float t = (dirs & masks[i]) != 0 ? 1f : 0f;
             float a = arm[i];
@@ -46,38 +46,107 @@ final class DPad extends El {
                 arm[i] = a;
                 if (a != t) moving = true;
             }
-            float l, tp, r, b;
-            if (i < 2) { // vertical arms
-                l = cx - armW * 0.5f; r = cx + armW * 0.5f;
-                tp = i == 0 ? cy - outer : cy + inner;
-                b = i == 0 ? cy - inner : cy + outer;
-            } else {
-                tp = cy - armW * 0.5f; b = cy + armW * 0.5f;
-                l = i == 2 ? cx - outer : cx + inner;
-                r = i == 2 ? cx - inner : cx + outer;
-            }
-            float press = 1f - 0.05f * a;
-            float mx = (l + r) * 0.5f, my = (tp + b) * 0.5f, hx = (r - l) * 0.5f * press, hy = (b - tp) * 0.5f * press;
-            float radius = Math.min(hx, hy) * 2 * Math.min(ThemeState.corner, 0.4f);
-            shape(c, m, mx - hx, my - hy, mx + hx, my + hy, radius,
-                    Theme.lerp(k[Theme.PAD_FILL], k[Theme.PAD_FILL_DOWN], a),
-                    Theme.lerp(k[Theme.PAD_STROKE], k[Theme.PAD_STROKE_DOWN], a));
-            // a small chevron points each way
-            float ch = armW * 0.2f;
-            float ex = i == 2 ? -1 : i == 3 ? 1 : 0, ey = i == 0 ? -1 : i == 1 ? 1 : 0;
-            float qx = -ey, qy = ex; // sideways
-            PATH.reset();
-            PATH.moveTo(mx - ex * ch * 0.6f + qx * ch, my - ey * ch * 0.6f + qy * ch);
-            PATH.lineTo(mx + ex * ch * 0.8f, my + ey * ch * 0.8f);
-            PATH.lineTo(mx - ex * ch * 0.6f - qx * ch, my - ey * ch * 0.6f - qy * ch);
-            LINE.setStrokeCap(Paint.Cap.ROUND);
-            LINE.setStrokeJoin(Paint.Join.ROUND);
-            LINE.setStrokeWidth(Math.max(1.5f * m.d, ThemeState.stroke * m.d * 0.9f));
-            int glyphDown = (k[Theme.PAD_FILL_DOWN] >>> 24) >= 0xB0 ? onColor(k[Theme.PAD_FILL_DOWN]) : k[Theme.PAD_GLYPH];
-            LINE.setColor(Theme.alpha(Theme.lerp(k[Theme.PAD_GLYPH], glyphDown, a), m.opacity * 0.85f));
-            c.drawPath(PATH, LINE);
-            LINE.setStrokeCap(Paint.Cap.BUTT);
         }
         animating = moving;
+        if (strict()) { drawMin(c, m); return; }
+        int[] k = ThemeState.c;
+        float s = hw * 2, armW = s * 0.35f, outer = s * 0.5f;
+        float radius = armW * Math.min(0.42f, 0.12f + ThemeState.corner * 0.5f);
+        float depth = 3.6f * m.d * ThemeState.keys;
+        float dip = 0f;
+        for (float a : arm) dip = Math.max(dip, a);
+
+        cross(cx, cy + depth * 0.5f, outer, armW, radius);       // the lip under the cross
+        if (depth > 0.2f) {
+            FILL.setColor(Theme.alpha(k[Theme.LIP], m.opacity));
+            c.drawPath(CROSS, FILL);
+        }
+        float fy = cy - depth * 0.5f + depth * dip * 0.5f;
+        cross(cx, fy, outer, armW, radius);
+        FILL.setColor(Theme.alpha(fillAlpha(k[Theme.PAD_FILL], m), m.opacity));
+        c.drawPath(CROSS, FILL);
+
+        // pressed arms light up inside the cross
+        c.save();
+        c.clipPath(CROSS);
+        for (int i = 0; i < 4; i++) {
+            if (arm[i] <= 0.01f) continue;
+            float l, tp, r, b;
+            if (i < 2) { l = cx - armW * 0.5f; r = cx + armW * 0.5f; tp = i == 0 ? fy - outer : fy; b = i == 0 ? fy : fy + outer; }
+            else { tp = fy - armW * 0.5f; b = fy + armW * 0.5f; l = i == 2 ? cx - outer : cx; r = i == 2 ? cx : cx + outer; }
+            FILL.setColor(Theme.alpha(k[Theme.PAD_FILL_DOWN], m.opacity * arm[i]));
+            c.drawRect(l, tp, r, b, FILL);
+        }
+        c.restore();
+
+        float sw = ThemeState.stroke * m.d;
+        LINE.setStrokeWidth(sw);
+        LINE.setColor(Theme.alpha(k[Theme.PAD_STROKE], m.opacity));
+        c.drawPath(CROSS, LINE);
+
+        // a triangle on each arm, and a small dimple in the middle
+        int glyphDown = (k[Theme.PAD_FILL_DOWN] >>> 24) >= 0xB0 ? onColor(k[Theme.PAD_FILL_DOWN]) : k[Theme.PAD_GLYPH];
+        float ch = armW * 0.2f, reach = armW * 0.5f + (outer - armW * 0.5f) * 0.55f;
+        for (int i = 0; i < 4; i++) {
+            float ex = i == 2 ? -1 : i == 3 ? 1 : 0, ey = i == 0 ? -1 : i == 1 ? 1 : 0;
+            float mx = cx + ex * reach, my = fy + ey * reach, qx = -ey, qy = ex;
+            PATH.reset();
+            PATH.moveTo(mx + ex * ch * 0.9f, my + ey * ch * 0.9f);
+            PATH.lineTo(mx - ex * ch * 0.5f + qx * ch, my - ey * ch * 0.5f + qy * ch);
+            PATH.lineTo(mx - ex * ch * 0.5f - qx * ch, my - ey * ch * 0.5f - qy * ch);
+            PATH.close();
+            FILL.setColor(Theme.alpha(Theme.lerp(k[Theme.PAD_GLYPH], glyphDown, arm[i]), m.opacity * (0.55f + 0.45f * arm[i])));
+            c.drawPath(PATH, FILL);
+        }
+        LINE.setColor(Theme.alpha(k[Theme.PAD_STROKE], m.opacity * 0.6f));
+        c.drawCircle(cx, fy, armW * 0.2f, LINE);
+    }
+
+    /** The minimal cross: an outline, a faint inside, and the pressed arm filling in. */
+    private void drawMin(Canvas c, Metrics m) {
+        float d = m.d, s = hw * 2, armW = s * 0.35f, outer = s * 0.5f;
+        float radius = armW * 0.3f;
+        cross(cx, cy, outer, armW, radius);
+        int inkc = onColor(ThemeState.c[Theme.BG0]);
+        FILL.setColor(Theme.alpha(Theme.withAlpha(inkc, m.onPicture ? 0x1A : 0x08), m.opacity));
+        c.drawPath(CROSS, FILL);
+        c.save();
+        c.clipPath(CROSS);
+        int[] masks = {Bit.UP, Bit.DOWN, Bit.LEFT, Bit.RIGHT};
+        for (int i = 0; i < 4; i++) {
+            if (arm[i] <= 0.01f) continue;
+            float l, tp, r, b;
+            if (i < 2) { l = cx - armW * 0.5f; r = cx + armW * 0.5f; tp = i == 0 ? cy - outer : cy; b = i == 0 ? cy : cy + outer; }
+            else { tp = cy - armW * 0.5f; b = cy + armW * 0.5f; l = i == 2 ? cx - outer : cx; r = i == 2 ? cx : cx + outer; }
+            FILL.setColor(Theme.alpha(Theme.withAlpha(inkc, 0x30), m.opacity * arm[i]));
+            c.drawRect(l, tp, r, b, FILL);
+        }
+        c.restore();
+        LINE.setStrokeWidth(1.5f * d);
+        LINE.setColor(Theme.alpha(Theme.withAlpha(inkc, 0x70), m.opacity));
+        c.drawPath(CROSS, LINE);
+        float ch = armW * 0.2f, reach = armW * 0.5f + (outer - armW * 0.5f) * 0.55f;
+        for (int i = 0; i < 4; i++) {
+            float ex = i == 2 ? -1 : i == 3 ? 1 : 0, ey = i == 0 ? -1 : i == 1 ? 1 : 0;
+            float mx = cx + ex * reach, my = cy + ey * reach, qx = -ey, qy = ex;
+            PATH.reset();
+            PATH.moveTo(mx + ex * ch * 0.9f, my + ey * ch * 0.9f);
+            PATH.lineTo(mx - ex * ch * 0.5f + qx * ch, my - ey * ch * 0.5f + qy * ch);
+            PATH.lineTo(mx - ex * ch * 0.5f - qx * ch, my - ey * ch * 0.5f - qy * ch);
+            PATH.close();
+            FILL.setColor(Theme.alpha(Theme.withAlpha(inkc, (int) (0x99 + 0x66 * arm[i])), m.opacity));
+            c.drawPath(PATH, FILL);
+        }
+    }
+
+    /** The cross as one outline: a tall bar and a wide bar. */
+    private static void cross(float cx, float cy, float outer, float armW, float radius) {
+        CROSS.reset();
+        BAR.reset();
+        R.set(cx - armW * 0.5f, cy - outer, cx + armW * 0.5f, cy + outer);
+        CROSS.addRoundRect(R, radius, radius, Path.Direction.CW);
+        R.set(cx - outer, cy - armW * 0.5f, cx + outer, cy + armW * 0.5f);
+        BAR.addRoundRect(R, radius, radius, Path.Direction.CW);
+        CROSS.op(BAR, Path.Op.UNION);
     }
 }

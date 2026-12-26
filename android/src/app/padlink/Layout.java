@@ -23,17 +23,41 @@ final class Layout {
     El[] build() {
         ArrayList<El> l = new ArrayList<>();
         maker.make(l);
+        for (El e : l) e.racingLook = id.equals("racing");
         return l.toArray(new El[0]);
     }
 
     /** Whether the racing layout steers by tilting the phone. Set before {@link #build()}. */
     static boolean tilt;
 
-    static final int GAS = 0xFF3DDC84, BRAKE = 0xFFFF5A5F, NITRO = 0xFF2EC4FF, HAND = 0xFFFFB020;
+    /** Whether the racing layout steers with a floating wheel under the left thumb. Set before {@link #build()}. */
+    static boolean wheel;
+
+    static final int GAS = 0xFF22C55E, BRAKE = 0xFFEF4444, NITRO = 0xFF06B6D4, HAND = 0xFFF59E0B;
 
     private static Btn pedal(int anchor, float ox, float oy, float w, float h, String label, int trigger, int color) {
         Btn b = new Btn(anchor, ox, oy, w, h, label, 0, trigger, -1);
         b.accent = color;
+        b.icon = trigger == Btn.RT ? Icons.GAS : Icons.BRAKE;
+        return b;
+    }
+
+    private static Btn ring(Btn b, int icon) {
+        b.icon = icon;
+        b.look = Btn.RING;
+        return b;
+    }
+
+    private static Btn bare(Btn b, int icon) {
+        b.icon = icon;
+        b.iconOnly = true;
+        b.look = Btn.BARE;
+        return b;
+    }
+
+    private static Btn icon(Btn b, int icon, boolean only) {
+        b.icon = icon;
+        b.iconOnly = only;
         return b;
     }
 
@@ -70,19 +94,29 @@ final class Layout {
                     Btn mid = new Btn(El.TL, 48, 96, 60, 44, "CENTRE", 0, Btn.NONE, -1);
                     mid.recenter = true;
                     l.add(mid);
+                } else if (wheel) {
+                    Steer w = new Steer(El.BL, 108, 112, 150, 150);
+                    w.wheel = true;
+                    l.add(w);
                 } else {
-                    l.add(new Steer(El.BL, 172, 78, 312, 140));
-                    l.add(pedal(El.BR, 62, 108, 104, 196, "GAS", Btn.RT, GAS));
-                    l.add(pedal(El.BR, 184, 88, 96, 156, "BRAKE", Btn.LT, BRAKE));
+                    l.add(new Steer(El.BL, 168, 56, 304, 92));
                 }
-                Btn nitro = new Btn(El.BR, 276, 190, 72, 72, "NITRO", Bit.A, Btn.NONE, -1);
-                nitro.accent = NITRO;
-                l.add(nitro);
-                Btn hand = new Btn(El.BR, 276, 100, 72, 72, "E-BRAKE", Bit.X, Btn.NONE, -1);
+                if (!tilt) { // gas low on the right, brake above it and a little to the left: where a thumb reaches
+                    Btn gas = new Btn(El.BR, 76, 76, 116, 116, "GAS", 0, Btn.RT, -1);
+                    gas.accent = GAS;
+                    l.add(ring(gas, Icons.UP));
+                    Btn brake = new Btn(El.BR, 124, 196, 100, 100, "BRAKE", 0, Btn.LT, -1);
+                    brake.accent = BRAKE;
+                    l.add(ring(brake, Icons.DOWN));
+                }
+                Btn hand = new Btn(El.BR, 176, 62, 56, 56, "E-BRAKE", Bit.X, Btn.NONE, -1);
                 hand.accent = HAND;
-                l.add(hand);
-                l.add(new Btn(El.TR, 40, 30, 60, 52, "CAM", Bit.Y, Btn.NONE, -1));
-                l.add(new Btn(El.TR, 118, 28, 68, 44, "PAUSE", Bit.START, Btn.NONE, -1));
+                l.add(ring(hand, Icons.PARK));
+                Btn nitro = new Btn(El.BR, 226, 140, 56, 56, "NITRO", Bit.A, Btn.NONE, -1);
+                nitro.accent = NITRO;
+                l.add(ring(nitro, Icons.BOLT));
+                l.add(bare(new Btn(El.TR, 36, 27, 44, 38, "CAM", Bit.Y, Btn.NONE, -1), Icons.CAM));
+                l.add(bare(new Btn(El.TR, 90, 27, 44, 38, "PAUSE", Bit.START, Btn.NONE, -1), Icons.PAUSE));
             }),
             // Dead Cells: the same arrangement as the Moonlight "minimal" layout. Fixed stick on the left,
             // four face buttons and two bumpers in an arc under the right thumb, triggers above, start at the top.

@@ -11,7 +11,7 @@ import java.util.ArrayList;
  */
 final class ThemeState {
     static final int[] c = new int[Theme.N];
-    static float corner = 0.5f, stroke = 1.6f, faceTint;
+    static float corner = 0.5f, stroke = 1.6f, faceTint, keys;
     static Theme theme;
 
     private static final ArrayList<Runnable> listeners = new ArrayList<>();
@@ -28,11 +28,12 @@ final class ThemeState {
             corner = t.corner;
             stroke = t.stroke;
             faceTint = t.faceTint;
+            keys = t.keys;
             fire();
             return;
         }
         final int[] from = c.clone();
-        final float fc = corner, fs = stroke, ff = faceTint;
+        final float fc = corner, fs = stroke, ff = faceTint, fk = keys;
         anim = ValueAnimator.ofFloat(0f, 1f);
         anim.setDuration(340);
         anim.setInterpolator(new DecelerateInterpolator(1.4f));
@@ -42,6 +43,7 @@ final class ThemeState {
             corner = fc + (t.corner - fc) * f;
             stroke = fs + (t.stroke - fs) * f;
             faceTint = ff + (t.faceTint - ff) * f;
+            keys = fk + (t.keys - fk) * f;
             fire();
         });
         anim.start();

@@ -52,8 +52,8 @@ final class HomeView extends ScrollView {
 
         @Override protected void onMeasure(int w, int h) {
             float d = getResources().getDisplayMetrics().density;
-            p.setTextSize(13 * d);
-            p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
+            p.setTextSize(12 * d);
+            p.setTypeface(Typeface.MONOSPACE);
             setMeasuredDimension((int) (p.measureText(text) + 44 * d), (int) (34 * d));
         }
 
@@ -66,11 +66,11 @@ final class HomeView extends ScrollView {
             r.set(0, 0, getWidth(), getHeight());
             p.setStyle(Paint.Style.FILL);
             p.setColor(ThemeState.c[Theme.SURFACE_HI]);
-            c.drawRoundRect(r, getHeight() / 2f, getHeight() / 2f, p);
+            c.drawRoundRect(r, 10 * d, 10 * d, p);
             p.setColor(dot);
             c.drawCircle(15 * d, getHeight() / 2f, 4.5f * d, p);
             p.setColor(ThemeState.c[Theme.TEXT]);
-            p.setTextSize(13 * d);
+            p.setTextSize(12 * d);
             p.setTextAlign(Paint.Align.LEFT);
             c.drawText(text, 28 * d, getHeight() / 2f - (p.ascent() + p.descent()) / 2f, p);
         }
@@ -119,16 +119,20 @@ final class HomeView extends ScrollView {
         logo.setClipToOutline(true);
         logo.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override public void getOutline(View v, android.graphics.Outline o) {
-                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), v.getWidth() * 0.24f);
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), v.getWidth() * 0.22f);
             }
         });
         logo.setContentDescription("Onyx");
         head.addView(logo, new LinearLayout.LayoutParams(Ui.dp(c, 64), Ui.dp(c, 64)));
         LinearLayout titles = new LinearLayout(c);
         titles.setOrientation(LinearLayout.VERTICAL);
-        titles.addView(Ui.text(c, "Onyx", Theme.TEXT, 28, true));
-        TextView sub = Ui.text(c, "Phone as a game controller", Theme.TEXT_DIM, 13.5f, false);
-        sub.setPadding(0, Ui.dp(c, 4), 0, 0);
+        TextView word = Ui.text(c, "ONYX", Theme.TEXT, 30, true);
+        word.setLetterSpacing(0.22f);
+        titles.addView(word);
+        TextView sub = Ui.text(c, "PHONE  \u2192  PC CONTROLLER", Theme.TEXT_DIM, 11, false);
+        sub.setTypeface(Typeface.MONOSPACE);
+        sub.setLetterSpacing(0.1f);
+        sub.setPadding(0, Ui.dp(c, 6), 0, 0);
         titles.addView(sub);
         LinearLayout.LayoutParams tl = new LinearLayout.LayoutParams(0, -2, 1f);
         tl.leftMargin = Ui.dp(c, 16);
@@ -242,7 +246,7 @@ final class HomeView extends ScrollView {
         bgPreview.setClipToOutline(true);
         bgPreview.setOutlineProvider(new android.view.ViewOutlineProvider() {
             @Override public void getOutline(View v, android.graphics.Outline o) {
-                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Ui.dpf(v.getContext(), 18));
+                o.setRoundRect(0, 0, v.getWidth(), v.getHeight(), Ui.dpf(v.getContext(), 12));
             }
         });
         bgPreview.setBackgroundColor(ThemeState.c[Theme.SURFACE_HI]);
@@ -279,10 +283,11 @@ final class HomeView extends ScrollView {
         });
     }
 
+    private int sections;
+
     private TextView section(Context c, String s) {
-        TextView t = Ui.text(c, s.toUpperCase(), Theme.TEXT_DIM, 12, true);
-        t.setLetterSpacing(0.12f);
-        t.setPadding(Ui.dp(c, 4), Ui.dp(c, 26), 0, Ui.dp(c, 10));
+        TextView t = Ui.sectionLabel(c, ++sections, s);
+        t.setPadding(Ui.dp(c, 4), Ui.dp(c, 28), 0, Ui.dp(c, 12));
         return t;
     }
 
@@ -335,7 +340,7 @@ final class HomeView extends ScrollView {
         int ph = Ui.dp(c, 16), pv = Ui.dp(c, 12);
         row.setPadding(ph, pv, ph, pv);
         android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setCornerRadius(Ui.dpf(c, 22));
+        bg.setCornerRadius(Ui.dpf(c, 14));
         bg.setColor(ThemeState.c[Theme.SURFACE_HI]);
         row.setBackground(bg);
         LinearLayout t = new LinearLayout(c);

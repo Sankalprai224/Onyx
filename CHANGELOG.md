@@ -2,8 +2,11 @@
 
 All notable changes to Onyx. Versions follow [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [1.4.0]
+- Key transparency slider in the menu (Comfort), 0 to 70 %.
+- Racing: a floating steering wheel (slide a thumb on the left half) is now the default; pedals, nitro and e-brake stay as keys. Arrows and tilt remain.
 - Renamed to **Onyx** (formerly Padlink).
+- New look: nine themes, solid keycaps with a key transparency slider, a minimal Racing layout (floating steering wheel, Gas and Brake rings, Nitro and E-Brake), compact PC window.
 - Rumble: ignore faint constant game rumble (engine idle) instead of buzzing the phone nonstop; imitate
   strength on motors without amplitude control.
 

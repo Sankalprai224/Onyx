@@ -33,7 +33,7 @@ controller, so any game that supports a gamepad just works.
 | **Zero-config pairing** | The phone finds your PC on Wi-Fi by name. Enter the pairing code once; it reconnects by itself after that. |
 | **Low latency** | 4–10 ms round trip on home Wi-Fi. Each change is resent shortly after, so a lost packet never leaves a button stuck. |
 | **No VPN needed** | Same Wi-Fi is enough. It also works over any routed network (VPN, LAN-to-LAN) by entering the PC's address once. |
-| **Ready-made layouts** | Football, Fighting, Racing, Action and a full Classic pad. Racing has arrow or tilt steering with pedal zones. |
+| **Ready-made layouts** | Football, Fighting, Racing, Action and a full Classic pad. Racing steers with a floating wheel under your thumb, arrow pads or tilt. |
 | **Game rumble** | When the game rumbles, your phone vibrates. Buttons give a light tick. |
 | **Make it yours** | Drag and resize every button, set your own background picture, pick a theme, go left-handed, show latency. |
 | **Tiny** | Phone app ≈ 70 KB, no libraries. PC app is a single Go binary, no DLLs. |
@@ -56,6 +56,12 @@ controller, so any game that supports a gamepad just works.
 </table>
 
 Every button can be moved and resized, and you can put your own picture behind the controls.
+
+## Themes
+
+Nine themes, from matte black to pure white. Keys are solid and press down like hardware.
+
+<p align="center"><img src="docs/images/themes.png" alt="Onyx, Black & Gold, Black & Red, White & Red, Studio, White, Console, Glass and High contrast themes" width="760"></p>
 
 ## Quick start
 

@@ -83,6 +83,33 @@ final class Stick extends El {
         outX = outY = 0;
     }
 
+    /** The minimal stick: a thin ring with a tick scale and an open knob. */
+    private void drawMin(Canvas c, Metrics m, boolean active) {
+        float d = m.d;
+        float x = active || !floating ? bx : cx, y = active || !floating ? by : cy;
+        float idle = floating && !active ? 0.6f : 1f;
+        int inkc = onColor(ThemeState.c[Theme.BG0]);
+        FILL.setColor(Theme.alpha(Theme.withAlpha(inkc, m.onPicture ? 0x18 : 0x06), m.opacity * idle));
+        c.drawCircle(x, y, radius, FILL);
+        LINE.setStrokeWidth(1.5f * d);
+        LINE.setColor(Theme.alpha(Theme.withAlpha(inkc, 0x55), m.opacity * idle));
+        c.drawCircle(x, y, radius - 0.75f * d, LINE);
+        LINE.setStrokeWidth(Math.max(1f, 1.1f * d));
+        LINE.setStrokeCap(Paint.Cap.ROUND);
+        for (int i = 0; i < 24; i += 6) {
+            double a = i * Math.PI / 12;
+            LINE.setColor(Theme.alpha(Theme.withAlpha(inkc, 0x44), m.opacity * idle));
+            c.drawLine(x + (float) Math.cos(a) * radius * 0.78f, y + (float) Math.sin(a) * radius * 0.78f, x + (float) Math.cos(a) * radius * 0.9f, y + (float) Math.sin(a) * radius * 0.9f, LINE);
+        }
+        LINE.setStrokeCap(Paint.Cap.BUTT);
+        float kr = radius * 0.42f * (1f - 0.05f * p);
+        FILL.setColor(Theme.alpha(Theme.withAlpha(inkc, (int) (0x14 + 0x2E * p)), m.opacity));
+        c.drawCircle(x + kx, y + ky, kr, FILL);
+        LINE.setStrokeWidth((1.5f + 0.8f * p) * d);
+        LINE.setColor(Theme.alpha(Theme.withAlpha(inkc, (int) (0xA0 + 0x5F * p)), m.opacity));
+        c.drawCircle(x + kx, y + ky, kr, LINE);
+    }
+
     @Override void draw(Canvas c, Metrics m, float dt) {
         boolean active = ptr >= 0;
         boolean moving = ease(active, dt);
@@ -94,19 +121,44 @@ final class Stick extends El {
             moving = true;
         }
         animating = moving;
+        if (strict()) { drawMin(c, m, active); return; }
         int[] k = ThemeState.c;
         float x = active || !floating ? bx : cx, y = active || !floating ? by : cy;
         float idle = floating && !active ? 0.55f : 1f; // a floating stick rests as a faint hint
-        float sw = ThemeState.stroke * m.d;
-        FILL.setColor(Theme.alpha(k[Theme.STICK_BASE], m.opacity * idle));
+        float sw = ThemeState.stroke * m.d, keys = ThemeState.keys;
+        // the well the knob sits in, with a ring of ticks
+        FILL.setColor(Theme.alpha(fillAlpha(k[Theme.STICK_BASE], m), m.opacity * idle));
         c.drawCircle(x, y, radius, FILL);
         LINE.setStrokeWidth(sw);
         LINE.setColor(Theme.alpha(Theme.lerp(k[Theme.PAD_STROKE], k[Theme.PAD_STROKE_DOWN], p), m.opacity * idle));
         c.drawCircle(x, y, radius - sw * 0.5f, LINE);
-        float kr = radius * 0.42f * (1f - 0.04f * p);
-        FILL.setColor(Theme.alpha(Theme.lerp(k[Theme.STICK_KNOB], k[Theme.PAD_STROKE_DOWN], p * 0.5f), m.opacity));
-        c.drawCircle(x + kx, y + ky, kr, FILL);
+        LINE.setStrokeWidth(Math.max(1f, 1.2f * m.d));
+        LINE.setStrokeCap(Paint.Cap.ROUND);
+        for (int i = 0; i < 24; i++) {
+            double a = i * Math.PI / 12;
+            boolean major = i % 6 == 0;
+            float r0 = radius * (major ? 0.78f : 0.84f), r1 = radius * 0.91f;
+            LINE.setColor(Theme.alpha(k[Theme.PAD_STROKE], m.opacity * idle * (major ? 0.7f : 0.32f)));
+            c.drawLine(x + (float) Math.cos(a) * r0, y + (float) Math.sin(a) * r0, x + (float) Math.cos(a) * r1, y + (float) Math.sin(a) * r1, LINE);
+        }
+        LINE.setStrokeCap(Paint.Cap.BUTT);
+        // the knob: a cap with a lip, a groove ring and a dimple
+        float kr = radius * 0.46f * (1f - 0.04f * p);
+        float kx2 = x + kx, ky2 = y + ky;
+        float depth = 4f * m.d * keys, off = depth * (p - 0.5f);
+        if (depth > 0.2f) {
+            FILL.setColor(Theme.alpha(k[Theme.LIP], m.opacity));
+            c.drawCircle(kx2, ky2 + depth * 0.5f, kr, FILL);
+        }
+        FILL.setColor(Theme.alpha(Theme.lerp(fillAlpha(k[Theme.STICK_KNOB], m), k[Theme.PAD_FILL_DOWN], p * 0.55f), m.opacity));
+        c.drawCircle(kx2, ky2 + off, kr, FILL);
+        LINE.setStrokeWidth(sw);
         LINE.setColor(Theme.alpha(k[Theme.PAD_STROKE], m.opacity * 0.9f));
-        c.drawCircle(x + kx, y + ky, kr - sw * 0.5f, LINE);
+        c.drawCircle(kx2, ky2 + off, kr - sw * 0.5f, LINE);
+        LINE.setStrokeWidth(Math.max(1f, 1.1f * m.d));
+        LINE.setColor(Theme.alpha(k[Theme.PAD_GLYPH], m.opacity * 0.28f));
+        c.drawCircle(kx2, ky2 + off, kr * 0.62f, LINE);
+        FILL.setColor(Theme.alpha(Theme.lerp(k[Theme.ACCENT], k[Theme.PAD_FILL_DOWN], p), m.opacity * 0.9f));
+        c.drawCircle(kx2, ky2 + off, kr * 0.13f, FILL);
     }
 }

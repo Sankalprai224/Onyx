@@ -44,7 +44,7 @@ func openWindow(url string) {
 		} {
 			exe := filepath.Join(base, rel)
 			if _, err := os.Stat(exe); err == nil {
-				c := exec.Command(exe, "--app="+url, "--window-size=490,860")
+				c := exec.Command(exe, "--app="+url, "--window-size=440,480")
 				if c.Start() == nil {
 					return
 				}

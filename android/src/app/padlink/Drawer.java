@@ -45,7 +45,7 @@ final class Drawer extends FrameLayout {
         @Override protected void onDetachedFromWindow() { ThemeState.remove(tick); super.onDetachedFromWindow(); }
 
         @Override protected void onDraw(Canvas c) {
-            float rad = Ui.dpf(getContext(), 26);
+            float rad = Ui.dpf(getContext(), 20);
             r.set(0, 0, getWidth() + rad, getHeight());
             p.setColor(ThemeState.c[Theme.BG1]);
             c.drawRoundRect(r, rad, rad, p);
@@ -74,7 +74,9 @@ final class Drawer extends FrameLayout {
 
         LinearLayout head = new LinearLayout(c);
         head.setGravity(Gravity.CENTER_VERTICAL);
-        head.addView(Ui.text(c, "Menu", Theme.TEXT, 22, true), new LinearLayout.LayoutParams(0, -2, 1f));
+        TextView title = Ui.text(c, "MENU", Theme.TEXT, 22, true);
+        title.setLetterSpacing(0.2f);
+        head.addView(title, new LinearLayout.LayoutParams(0, -2, 1f));
         Ui.Chip done = new Ui.Chip(c, "Resume");
         done.setSelectedAnimated(true, false);
         done.setOnClickListener(v -> close());
@@ -114,10 +116,11 @@ final class Drawer extends FrameLayout {
         });
     }
 
+    private int sections;
+
     private TextView label(Context c, String s) {
-        TextView t = Ui.text(c, s.toUpperCase(), Theme.TEXT_DIM, 12, true);
-        t.setLetterSpacing(0.12f);
-        t.setPadding(Ui.dp(c, 2), Ui.dp(c, 24), 0, Ui.dp(c, 10));
+        TextView t = Ui.sectionLabel(c, ++sections, s);
+        t.setPadding(Ui.dp(c, 2), Ui.dp(c, 26), 0, Ui.dp(c, 10));
         return t;
     }
 
