@@ -1,1 +1,153 @@
+<div align="center">
+
+<img src="branding/padlink-256.png" width="120" alt="Onyx icon">
+
 # Onyx
+
+**Use your Android phone as a game controller for your PC.**
+
+[![Release](https://img.shields.io/github/v/release/Sankalprai224/Onyx?color=ff5c6c)](../../releases/latest)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+![Platform](https://img.shields.io/badge/PC-Windows%2010%2F11-0078d4)
+![Android](https://img.shields.io/badge/Android-10%2B-3ddc84)
+[![CI](https://github.com/Sankalprai224/Onyx/actions/workflows/ci.yml/badge.svg)](https://github.com/Sankalprai224/Onyx/actions/workflows/ci.yml)
+
+[Download](../../releases/latest) · [Quick start](#quick-start) · [Features](#features) · [Troubleshooting](#troubleshooting) · [Protocol](PROTOCOL.md)
+
+</div>
+
+---
+
+Open the app on the PC, open the app on the phone, play. Onyx turns touch input into a virtual Xbox 360
+controller, so any game that supports a gamepad just works.
+
+```
+ Phone (Android)  ── signed UDP ──▶  Onyx (Windows)  ──▶  virtual Xbox 360 pad (ViGEmBus)  ──▶  game
+                  ◀── rumble ─────
+```
+
+## Features
+
+| | |
+|---|---|
+| **Zero-config pairing** | The phone finds your PC on Wi-Fi by name. Enter the pairing code once; it reconnects by itself after that. |
+| **Low latency** | 4–10 ms round trip on home Wi-Fi. Each change is resent shortly after, so a lost packet never leaves a button stuck. |
+| **No VPN needed** | Same Wi-Fi is enough. It also works over any routed network (VPN, LAN-to-LAN) by entering the PC's address once. |
+| **Ready-made layouts** | Football, Fighting, Racing, Action and a full Classic pad. Racing has arrow or tilt steering with pedal zones. |
+| **Game rumble** | When the game rumbles, your phone vibrates. Buttons give a light tick. |
+| **Make it yours** | Drag and resize every button, set your own background picture, pick a theme, go left-handed, show latency. |
+| **Tiny** | Phone app ≈ 70 KB, no libraries. PC app is a single Go binary, no DLLs. |
+
+## Quick start
+
+1. **Download** `Onyx.exe` and `onyx.apk` from the [latest release](../../releases/latest).
+2. **PC:** run `Onyx.exe`. Work through the two-item checklist in its window (below).
+3. **Phone:** install `onyx.apk` and open it. Your PC appears under *On this Wi-Fi*. Tap it and type the
+   code shown on the PC.
+4. Pick a layout and play.
+
+### PC checklist
+
+| Step | What to do |
+|------|------------|
+| Virtual controller driver | Games need [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest). If it is missing, press *Get driver*. (Sunshine and some other tools install it too.) |
+| Windows Firewall | Press *Allow* once. It opens only UDP 7777/7778, only to your local network and the VPN range `100.64.0.0/10`. |
+
+Tick **Start with Windows** and it is ready whenever the PC is on.
+
+> **SmartScreen warning?** The app is not code-signed. Choose *More info → Run anyway*, or verify the file
+> against `SHA256SUMS` first, or [build it yourself](#build-from-source).
+
+## Using the app
+
+| Action | How |
+|--------|-----|
+| Switch layout or theme, open settings | Tap the **menu pill** at the top |
+| Move or resize buttons | Menu → *Edit buttons*. Drag to move, tap a button then − / + to resize, *Reset* to undo. Saved per layout. |
+| Tilt steering (Racing) | Menu → *Tilt steering*. Left half of the screen brakes, right half is gas. Tap **CENTRE** while holding the phone the way you drive. |
+| Game rumble | Menu → *Game rumble* and *Rumble strength* |
+| Background picture | Menu → *Background* → *Choose picture*. A scaled copy is kept in the app. *Dim picture* keeps buttons readable. |
+| Several players | Each phone can be player 1–4, so several phones can share one PC. |
+
+**About rumble.** Phone motors can't match a console pad. Faint game rumble, such as an engine idling, is
+ignored on purpose, so only real hits vibrate. On phones whose motor has no strength control (many Samsungs),
+strength is imitated by pulsing the motor.
+
+## Security
+
+Every controller packet carries a truncated HMAC-SHA256 derived from the pairing code, so a stranger on your
+network cannot press your buttons. Packets are **signed, not encrypted**: someone watching the network could see
+what you press. If a phone goes quiet for a second, the PC releases every button. The PC window listens only on
+`127.0.0.1`. See [PROTOCOL.md](PROTOCOL.md) and [SECURITY.md](SECURITY.md).
+
+## Troubleshooting
+
+<details>
+<summary><b>The PC isn't listed on the phone</b></summary>
+
+Check both are on the same Wi-Fi (not a guest network that isolates devices) and that the PC checklist shows
+both ticks. Otherwise enter the PC's address by hand.
+</details>
+
+<details>
+<summary><b>"No reply from the PC"</b></summary>
+
+The code is wrong, or Windows Firewall is blocking. Press *Allow* in the PC window. Windows treating your
+network as "public" is fine; *Allow* covers all network types.
+</details>
+
+<details>
+<summary><b>Games don't see a controller</b></summary>
+
+Install the driver from the checklist. Some games need a restart to notice a new controller.
+</details>
+
+<details>
+<summary><b>No vibration</b></summary>
+
+Check *Game rumble* is on and that the game rumbles with a controller. Some games only do so when they detect
+an Xbox pad. Android's "Media vibration" setting can also switch it off.
+</details>
+
+<details>
+<summary><b>A button does nothing in a game</b></summary>
+
+Games map buttons differently. Look at the game's controls menu to see which button does what, and use
+*Edit buttons* to rearrange the layout.
+</details>
+
+## Build from source
+
+You need **Go 1.22+** for the PC app, and a **JDK 17+** with the Android SDK (platform 35, build-tools 35.0.0)
+for the phone app. No Gradle.
+
+```sh
+receiver/build.sh                                  # tests, then dist/Onyx.exe and dist/onyx-linux
+ANDROID_HOME=... JAVA_HOME=... android/build.sh    # android/build/onyx.apk
+```
+
+`Onyx -dry` prints input instead of creating a controller, handy for testing without the driver (on Linux
+it is the only mode). The APK is signed with a key created on first build in `~/.android/`; set
+`PADLINK_KEYSTORE` to use your own.
+
+## Project layout
+
+```
+receiver/    PC app (Go): UDP receiver, discovery, ViGEmBus client, status window
+android/     phone app (Java, no libraries): controller UI, themes, link, discovery
+branding/    icon source: make_icon.py draws it and writes the Android, Windows and web versions
+PROTOCOL.md  wire format, discovery and safety rules
+```
+
+## Roadmap
+
+- [ ] System tray icon on the PC
+- [ ] Code signing for the Windows app
+- [ ] More phones and games tested. [Reports welcome](../../issues/new/choose)
+
+See the [changelog](CHANGELOG.md) for what changed in each release, and [CONTRIBUTING.md](CONTRIBUTING.md) if
+you'd like to help.
+
+## License
+
+[MIT](LICENSE). ViGEmBus is a separate project with its own license and is not included.
