@@ -49,12 +49,16 @@ Pairing is open for 15 minutes after the first run. Later, press **Pair new devi
 
 <table>
   <tr>
-    <td><img src="docs/images/racing.png" width="380"></td>
-    <td><img src="docs/images/football.png" width="380"></td>
+    <td align="center"><img src="docs/images/racing.png" width="380"><br>Racing · wheel</td>
+    <td align="center"><img src="docs/images/racing-tilt.png" width="380"><br>Racing · tilt</td>
   </tr>
   <tr>
-    <td><img src="docs/images/action.png" width="380"></td>
-    <td><img src="docs/images/classic.png" width="380"></td>
+    <td align="center"><img src="docs/images/football.png" width="380"><br>Football</td>
+    <td align="center"><img src="docs/images/fighting.png" width="380"><br>Fighting</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/action.png" width="380"><br>Action</td>
+    <td align="center"><img src="docs/images/classic.png" width="380"><br>Classic</td>
   </tr>
 </table>
 
