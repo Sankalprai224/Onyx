@@ -14,9 +14,9 @@
 
 [Download](../../releases/latest) · [Quick start](#quick-start) · [Features](#features) · [Troubleshooting](#troubleshooting) · [Protocol](PROTOCOL.md)
 
-</div>
+<img src="docs/images/hero.png" alt="Onyx on Windows and Android" width="760">
 
----
+</div>
 
 Open the app on the PC, open the app on the phone, play. Onyx turns touch input into a virtual Xbox 360
 controller, so any game that supports a gamepad just works.
@@ -37,6 +37,25 @@ controller, so any game that supports a gamepad just works.
 | **Game rumble** | When the game rumbles, your phone vibrates. Buttons give a light tick. |
 | **Make it yours** | Drag and resize every button, set your own background picture, pick a theme, go left-handed, show latency. |
 | **Tiny** | Phone app ≈ 70 KB, no libraries. PC app is a single Go binary, no DLLs. |
+
+## Layouts
+
+<table>
+  <tr>
+    <td align="center"><img src="docs/images/racing.png" width="380"><br><b>Racing</b> · arrow steering</td>
+    <td align="center"><img src="docs/images/racing-tilt.png" width="380"><br><b>Racing</b> · tilt steering, pedal zones</td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/football.png" width="380"><br><b>Football</b></td>
+    <td align="center"><img src="docs/images/fighting.png" width="380"><br><b>Fighting</b></td>
+  </tr>
+  <tr>
+    <td align="center"><img src="docs/images/action.png" width="380"><br><b>Action</b></td>
+    <td align="center"><img src="docs/images/classic.png" width="380"><br><b>Classic</b> · full pad</td>
+  </tr>
+</table>
+
+Every button can be moved and resized, and you can put your own picture behind the controls.
 
 ## Quick start
 
