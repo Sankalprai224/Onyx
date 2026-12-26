@@ -8,7 +8,7 @@ go test ./...
 # rsrc_windows_amd64.syso carries the icon and version info. Remake it after changing the icon:
 #   go install github.com/tc-hib/go-winres@latest
 #   go-winres simply --arch amd64 --out rsrc --manifest gui --icon ../branding/padlink.ico --product-name Onyx \
-#     --file-description "Onyx: phone as a game controller" --product-version 1.4.0 --file-version 1.4.0 --original-filename Onyx.exe
+#     --file-description "Onyx: phone as a game controller" --product-version 1.4.1 --file-version 1.4.1 --original-filename Onyx.exe
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -ldflags='-s -w -H windowsgui' -o ../dist/Onyx.exe .
 go build -trimpath -ldflags='-s -w' -o ../dist/onyx-linux .
 rm -f ../dist/padrecv.exe ../dist/padrecv

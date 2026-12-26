@@ -66,15 +66,15 @@ Nine themes, from matte black to pure white. Keys are solid and press down like 
 ## Quick start
 
 1. **Download** `Onyx.exe` and `onyx.apk` from the [latest release](../../releases/latest).
-2. **PC:** run `Onyx.exe`. On the first run it sets itself up: it starts with Windows, and one Windows prompt
-   opens the firewall and installs the controller driver ([ViGEmBus](https://github.com/nefarius/ViGEmBus)).
+2. **PC:** run `Onyx.exe`. On the first run it starts with Windows and one Windows prompt opens the firewall. If the
+   controller driver ([ViGEmBus](https://github.com/nefarius/ViGEmBus)) is missing, press *Get driver* in the window.
 3. **Phone:** install `onyx.apk` and open it. Your PC appears under *On this Wi-Fi*. **Tap it.** You're connected.
 
 That's all. For the first 15 minutes after the first run, Onyx lets a phone on your Wi-Fi pair with that single tap,
 with no code to type. To pair another phone later, press **Pair new device** in the PC window, which opens a
 3-minute window. Without that window, a phone needs the pairing code shown on the PC.
 
-If something can't be done automatically, the PC window shows one alert with a button (*Get driver* or *Allow*).
+If something is missing, the PC window shows one alert with a button (*Get driver* or *Allow*).
 
 > **SmartScreen warning?** The app is not code-signed. Choose *More info → Run anyway*, or verify the file
 > against `SHA256SUMS` first, or [build it yourself](#build-from-source).

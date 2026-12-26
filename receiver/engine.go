@@ -60,7 +60,7 @@ type Engine struct {
 }
 
 func newEngine(port int, dry bool, renew bool) *Engine {
-	e := &Engine{port: port, version: "1.4.0"}
+	e := &Engine{port: port, version: "1.4.1"}
 	_, err := os.Stat(filepath.Join(configDir(), "code"))
 	e.firstRun = err != nil
 	e.name, _ = os.Hostname()
