@@ -66,19 +66,15 @@ Nine themes, from matte black to pure white. Keys are solid and press down like 
 ## Quick start
 
 1. **Download** `Onyx.exe` and `onyx.apk` from the [latest release](../../releases/latest).
-2. **PC:** run `Onyx.exe`. Work through the two-item checklist in its window (below).
-3. **Phone:** install `onyx.apk` and open it. Your PC appears under *On this Wi-Fi*. Tap it and type the
-   code shown on the PC.
-4. Pick a layout and play.
+2. **PC:** run `Onyx.exe`. On the first run it sets itself up: it starts with Windows, and one Windows prompt
+   opens the firewall and installs the controller driver ([ViGEmBus](https://github.com/nefarius/ViGEmBus)).
+3. **Phone:** install `onyx.apk` and open it. Your PC appears under *On this Wi-Fi*. **Tap it.** You're connected.
 
-### PC checklist
+That's all. For the first 15 minutes after the first run, Onyx lets a phone on your Wi-Fi pair with that single tap,
+with no code to type. To pair another phone later, press **Pair new device** in the PC window, which opens a
+3-minute window. Without that window, a phone needs the pairing code shown on the PC.
 
-| Step | What to do |
-|------|------------|
-| Virtual controller driver | Games need [ViGEmBus](https://github.com/nefarius/ViGEmBus/releases/latest). If it is missing, press *Get driver*. (Sunshine and some other tools install it too.) |
-| Windows Firewall | Press *Allow* once. It opens only UDP 7777/7778, only to your local network and the VPN range `100.64.0.0/10`. |
-
-Tick **Start with Windows** and it is ready whenever the PC is on.
+If something can't be done automatically, the PC window shows one alert with a button (*Get driver* or *Allow*).
 
 > **SmartScreen warning?** The app is not code-signed. Choose *More info → Run anyway*, or verify the file
 > against `SHA256SUMS` first, or [build it yourself](#build-from-source).
@@ -100,7 +96,8 @@ strength is imitated by pulsing the motor.
 
 ## Security
 
-Every controller packet carries a truncated HMAC-SHA256 derived from the pairing code, so a stranger on your
+While pairing is open the PC includes its pairing code in its answer to phones on the local network, so a one-tap pairing
+means anyone on that network can pair during those minutes. It closes as soon as a phone connects. Every controller packet carries a truncated HMAC-SHA256 derived from the pairing code, so a stranger on your
 network cannot press your buttons. Packets are **signed, not encrypted**: someone watching the network could see
 what you press. If a phone goes quiet for a second, the PC releases every button. The PC window listens only on
 `127.0.0.1`. See [PROTOCOL.md](PROTOCOL.md) and [SECURITY.md](SECURITY.md).

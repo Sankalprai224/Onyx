@@ -26,3 +26,5 @@ func watchFirewall()       {}
 func fixFirewall(port int) {}
 func autostartOn() bool    { return false }
 func setAutostart(on bool) {}
+
+func firstRunSetup(e *Engine) {}

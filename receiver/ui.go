@@ -32,6 +32,7 @@ type uiState struct {
 	DriverMsg string      `json:"driverMsg"`
 	Firewall  bool        `json:"firewall"`
 	Autostart bool        `json:"autostart"`
+	Pairing   int         `json:"pairing"` // seconds left of the one-tap pairing window
 	Phones    []phoneInfo `json:"phones"`
 	Log       []string    `json:"log"`
 	Listening bool        `json:"listening"`
@@ -43,7 +44,7 @@ func (e *Engine) state() uiState {
 	st := uiState{
 		Name: e.name, Code: pretty(e.Code()), Port: e.port, Version: e.version,
 		Addrs: localAddrs(), Driver: ok, DriverMsg: msg, Firewall: firewallOK(),
-		Autostart: autostartOn(), Listening: e.conn != nil, Dry: e.be.dry,
+		Autostart: autostartOn(), Pairing: int(e.pairingLeft().Seconds()), Listening: e.conn != nil, Dry: e.be.dry,
 		Phones: []phoneInfo{},
 	}
 	for i := range e.slots {
@@ -109,6 +110,10 @@ func (e *Engine) serveUI(ln net.Listener) {
 	}))
 	mux.HandleFunc("/api/newcode", guard(true, func(w http.ResponseWriter, r *http.Request) {
 		e.newCode()
+		w.WriteHeader(http.StatusNoContent)
+	}))
+	mux.HandleFunc("/api/pair", guard(true, func(w http.ResponseWriter, r *http.Request) {
+		e.openPairing(3 * time.Minute)
 		w.WriteHeader(http.StatusNoContent)
 	}))
 	mux.HandleFunc("/api/firewall", guard(true, func(w http.ResponseWriter, r *http.Request) {

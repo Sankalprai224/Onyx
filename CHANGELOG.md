@@ -3,6 +3,7 @@
 All notable changes to Onyx. Versions follow [Semantic Versioning](https://semver.org/).
 
 ## [1.4.0]
+- Zero-touch setup: one-tap pairing (no code to type), first run starts with Windows and sets up the firewall and driver with a single Windows prompt.
 - Key transparency slider in the menu (Comfort), 0 to 70 %.
 - Racing: a floating steering wheel (slide a thumb on the left half) is now the default; pedals, nitro and e-brake stay as keys. Arrows and tilt remain.
 - Renamed to **Onyx** (formerly Padlink).

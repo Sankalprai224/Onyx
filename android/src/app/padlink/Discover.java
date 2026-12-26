@@ -28,6 +28,7 @@ import java.util.List;
 final class Discover {
     static final class Pc {
         String id, name, host;
+        String code; // the pairing code, only while the PC has pairing open
         int port;
         long seen;
     }
@@ -153,7 +154,14 @@ final class Discover {
         String name = new String(b, 15, len, StandardCharsets.UTF_8);
         String host = p.getAddress().getHostAddress();
         int port = (b[12] & 255) | ((b[13] & 255) << 8);
-        if (!name.equals(pc.name) || !host.equals(pc.host) || port != pc.port) changed = true;
+        String code = null;
+        int at = 15 + len;
+        if (at + 2 <= n && b[at] == 'K') {
+            int cl = b[at + 1] & 255;
+            if (cl > 0 && at + 2 + cl <= n) code = new String(b, at + 2, cl, StandardCharsets.US_ASCII);
+        }
+        if (!name.equals(pc.name) || !host.equals(pc.host) || port != pc.port || (code == null) != (pc.code == null)) changed = true;
+        pc.code = code;
         pc.name = name;
         pc.host = host;
         pc.port = port;
@@ -169,7 +177,7 @@ final class Discover {
         final List<Pc> copy = new ArrayList<>();
         for (Pc p : pcs.values()) {
             Pc c = new Pc();
-            c.id = p.id; c.name = p.name; c.host = p.host; c.port = p.port; c.seen = p.seen;
+            c.id = p.id; c.name = p.name; c.host = p.host; c.port = p.port; c.seen = p.seen; c.code = p.code;
             copy.add(c);
         }
         Collections.sort(copy, (a, b) -> a.name.compareToIgnoreCase(b.name));

@@ -1,6 +1,10 @@
 package main
 
-import "testing"
+import (
+	"bytes"
+	"testing"
+	"time"
+)
 
 func TestRoundTrip(t *testing.T) {
 	key := DeriveKey("abcd-2345")
@@ -108,5 +112,23 @@ func TestRumblePacket(t *testing.T) {
 	}
 	if _, ok := Parse(DeriveKey("WRONG234"), b); ok {
 		t.Fatal("rumble accepted with the wrong code")
+	}
+}
+
+func TestDiscoveryAnswerCarriesCodeOnlyWhilePairingIsOpen(t *testing.T) {
+	e := &Engine{port: 7777, name: "pc"}
+	e.setCode("ABCD-EFGH")
+	if b := e.answer(); len(b) > 15+2 && b[len(b)-9-2] == 'K' {
+		t.Fatal("code leaked while pairing is closed")
+	}
+	e.openPairing(time.Minute)
+	b := e.answer()
+	want := append([]byte{'K', 9}, []byte("ABCD-EFGH")...)
+	if !bytes.HasSuffix(b, want) {
+		t.Fatalf("answer %q does not end with the code while pairing is open", b)
+	}
+	e.closePairing()
+	if bytes.HasSuffix(e.answer(), want) {
+		t.Fatal("code still sent after pairing closed")
 	}
 }

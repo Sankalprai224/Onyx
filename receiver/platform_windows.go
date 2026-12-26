@@ -120,3 +120,40 @@ func setAutostart(on bool) {
 	exe, _ := os.Executable()
 	_ = hidden("reg", "add", runKey, "/v", "Padlink", "/t", "REG_SZ", "/d", `"`+exe+`" -background`, "/f").Run()
 }
+
+// firstRunSetup makes a fresh install work with no clicks: start with Windows, and one administrator prompt that opens the
+// firewall and installs the controller driver together. Anything that is already fine is left alone, and anything that
+// fails just leaves the usual checklist in the window for the user.
+func firstRunSetup(e *Engine) {
+	setAutostart(true)
+	time.Sleep(6 * time.Second) // let the first firewall check land
+	e.be.try()
+	driverOK, _ := e.be.status()
+	needFW, needDrv := !firewallOK(), !driverOK
+	if !needFW && !needDrv {
+		return
+	}
+	exe, _ := os.Executable()
+	var inner strings.Builder
+	inner.WriteString("$ErrorActionPreference='SilentlyContinue'\n")
+	if needFW {
+		inner.WriteString(fmt.Sprintf(`netsh advfirewall firewall delete rule name=Padlink | Out-Null
+netsh advfirewall firewall delete rule name="%s" | Out-Null
+netsh advfirewall firewall add rule name="%s" dir=in action=allow protocol=UDP localport=%d,%d profile=any remoteip=LocalSubnet,%s program="%s" enable=yes | Out-Null
+`, ruleName, ruleName, e.port, discoPort, burrowCIDR, exe))
+	}
+	if needDrv {
+		inner.WriteString(`[Net.ServicePointManager]::SecurityProtocol=[Net.SecurityProtocolType]::Tls12
+$rel = Invoke-RestMethod 'https://api.github.com/repos/nefarius/ViGEmBus/releases/latest' -Headers @{'User-Agent'='onyx'}
+$a = $rel.assets | Where-Object { $_.name -like '*.exe' } | Select-Object -First 1
+if ($a) {
+  $f = Join-Path $env:TEMP $a.name
+  Invoke-WebRequest $a.browser_download_url -OutFile $f -Headers @{'User-Agent'='onyx'}
+  Start-Process -FilePath $f -ArgumentList '/quiet','/norestart' -Wait
+}
+`)
+	}
+	outer := fmt.Sprintf(`Start-Process -FilePath powershell -Verb RunAs -WindowStyle Hidden -Wait -ArgumentList '-NoProfile','-EncodedCommand','%s'`, encodePS(inner.String()))
+	e.logf("first run: setting up the firewall and driver (Windows will ask once)")
+	_ = hidden("powershell", "-NoProfile", "-WindowStyle", "Hidden", "-EncodedCommand", encodePS(outer)).Run()
+}

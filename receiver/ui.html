@@ -63,7 +63,7 @@ pre{position:fixed;left:16px;right:16px;bottom:52px;white-space:pre-wrap;backgro
 <div class="panel" id="pair">
  <div class="label">Pairing code</div>
  <div class="code" id="code"></div>
- <div class="hint">Type it once in the Onyx app. After that it connects on its own.</div>
+ <div class="hint" id="pairHint">Type it once in the Onyx app. After that it connects on its own.</div>
  <div class="btnrow"><button class="pri" id="copy">Copy code</button><button id="newcode">New code</button></div>
 </div>
 <div class="btnrow hide" id="pairBtn"><button id="showPair">Pair new device</button></div>
@@ -106,7 +106,9 @@ function render(s){
     $('tele').textContent=s.driver?'Open Onyx on the phone':'Install the controller driver';
   }
   // the big code only while nobody is connected (or when asked for)
-  const showPair=!conn||forcePair;
+  const open=s.pairing>0;
+  const showPair=!conn||forcePair||open;
+  $('pairHint').textContent=open?('Pairing is open for '+Math.floor(s.pairing/60)+':'+String(s.pairing%60).padStart(2,'0')+'. In the Onyx app, just tap this PC.'):'Type it once in the Onyx app. After that it connects on its own.';
   $('pair').classList.toggle('hide',!showPair);
   $('pairBtn').classList.toggle('hide',showPair);
   if(!conn)forcePair=false;
@@ -122,7 +124,7 @@ function render(s){
 }
 async function tick(){try{const r=await fetch('/api/state');render(await r.json())}catch(e){$('h2').textContent='Not running'}}
 $('copy').onclick=()=>{navigator.clipboard.writeText(S.code.replace('-','')).then(()=>toast('Code copied'))};
-$('showPair').onclick=()=>{forcePair=true;render(S)};
+$('showPair').onclick=()=>{forcePair=true;post('/api/pair').then(tick)};
 $('newcode').onclick=()=>{if(confirm('Make a new code? Phones will need the new one.'))post('/api/newcode','New code made').then(tick)};
 $('quit').onclick=()=>{post('/api/quit').then(()=>{document.body.innerHTML='<main><div class="status"><div class="led"></div><div><h2>Onyx stopped</h2><div class="tele">You can close this window</div></div></div></main>'})};
 $('autoRow').onclick=()=>{post('/api/autostart?on='+(S.autostart?0:1)).then(tick)};

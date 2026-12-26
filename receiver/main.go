@@ -40,6 +40,9 @@ func main() {
 	}
 	tuneProcess()
 	go watchFirewall()
+	if e.firstRun {
+		go firstRunSetup(e)
+	}
 
 	ln, err := net.Listen("tcp", uiAddr)
 	if err != nil {

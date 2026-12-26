@@ -55,3 +55,9 @@ address: same 25-byte frame and MAC, slot in byte 16, large motor strength in by
 byte 7 (0..255). The PC repeats it ten times a second while any motor is on, and for a second after it
 stops, so a lost packet only delays the change. The phone plays each packet as a 300 ms pulse, so if the
 packets stop the vibration ends on its own.
+
+## One-tap pairing
+
+While the receiver's pairing window is open (15 minutes after the very first run, or 3 minutes after *Pair new device*),
+its discovery answer is followed by `'K'`, code length (u8) and the pairing code in ASCII. Old phones ignore the extra bytes.
+The window closes as soon as a packet signed with the code arrives. Outside the window the answer never contains the code.

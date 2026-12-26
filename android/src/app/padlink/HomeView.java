@@ -349,7 +349,7 @@ final class HomeView extends ScrollView {
         name.setSingleLine();
         name.setEllipsize(android.text.TextUtils.TruncateAt.END);
         t.addView(name);
-        TextView sub = Ui.text(c, paired ? "Paired · tap to connect" : "Tap to pair · you'll type a code once", Theme.TEXT_DIM, 12.5f, false);
+        TextView sub = Ui.text(c, paired ? "Paired · tap to connect" : pc.code != null ? "Pairing is open · tap to connect" : "Tap to pair · you'll type a code once", Theme.TEXT_DIM, 12.5f, false);
         sub.setPadding(0, Ui.dp(c, 2), 0, 0);
         t.addView(sub);
         row.addView(t, new LinearLayout.LayoutParams(0, -2, 1f));
@@ -370,6 +370,7 @@ final class HomeView extends ScrollView {
         if (cta.state() == Ui.Cta.LOADING) return;
         hostField.setText(pc.host);
         String saved = prefs.pcCode(pc.id);
+        if (saved == null && pc.code != null) saved = pc.code; // the PC is offering to pair: no typing
         if (saved != null) {
             codeField.setText(saved);
             tryPlay();

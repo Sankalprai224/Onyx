@@ -55,16 +55,23 @@ type Engine struct {
 	lines []string
 
 	rumbleSeq atomic.Uint32
+	firstRun  bool         // no pairing code existed yet: this is the first time Onyx runs here
+	pairUntil atomic.Int64 // unix nanoseconds; while in the future, discovery answers carry the pairing code
 }
 
 func newEngine(port int, dry bool, renew bool) *Engine {
 	e := &Engine{port: port, version: "1.4.0"}
+	_, err := os.Stat(filepath.Join(configDir(), "code"))
+	e.firstRun = err != nil
 	e.name, _ = os.Hostname()
 	if e.name == "" {
 		e.name = "This PC"
 	}
 	e.id = loadID()
 	e.setCode(loadCode(renew))
+	if e.firstRun {
+		e.openPairing(15 * time.Minute) // a brand new install: the first phone can pair with a tap
+	}
 	debugf = e.logf
 	e.be = &lazyBackend{dry: dry, onRumble: e.rumble}
 	e.be.try()
@@ -85,6 +92,23 @@ func (e *Engine) newCode() string {
 	e.setCode(c)
 	e.logf("pairing code changed")
 	return c
+}
+
+// openPairing lets a phone on the local network pair with one tap for a while: the discovery answer carries the code.
+// The code only travels while the window is open, and the window closes as soon as a phone connects.
+func (e *Engine) openPairing(d time.Duration) {
+	e.pairUntil.Store(time.Now().Add(d).UnixNano())
+	e.logf("pairing open for %d s", int(d.Seconds()))
+}
+
+func (e *Engine) closePairing() { e.pairUntil.Store(0) }
+
+func (e *Engine) pairingLeft() time.Duration {
+	d := time.Until(time.Unix(0, e.pairUntil.Load()))
+	if d < 0 {
+		return 0
+	}
+	return d
 }
 
 func (e *Engine) logf(format string, a ...any) {
@@ -123,6 +147,9 @@ func (e *Engine) run() {
 		p, ok := Parse(key, buf[:n])
 		if !ok {
 			continue
+		}
+		if e.pairUntil.Load() != 0 { // a phone with the right code is talking: the one-tap window has done its job
+			e.closePairing()
 		}
 		s := &e.slots[p.Slot]
 		if p.Type == tPing {

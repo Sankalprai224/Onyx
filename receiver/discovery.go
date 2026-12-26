@@ -10,7 +10,8 @@ import (
 // controller input still needs the pairing code.
 //
 //	query   'P' 'L' 'Q' 1
-//	answer  'P' 'L' 'A' 1, id[8], port u16 LE, name length u8, name (UTF-8)
+//	answer  'P' 'L' 'A' 1, id[8], port u16 LE, name length u8, name (UTF-8),
+//	        then, only while pairing is open, 'K', code length u8, code (ASCII)
 func (e *Engine) discover() error {
 	conn, err := net.ListenUDP("udp", &net.UDPAddr{Port: discoPort})
 	if err != nil {
@@ -41,5 +42,11 @@ func (e *Engine) answer() []byte {
 	b = append(b, e.id[:]...)
 	b = binary.LittleEndian.AppendUint16(b, uint16(e.port))
 	b = append(b, byte(len(name)))
-	return append(b, name...)
+	b = append(b, name...)
+	if e.pairingLeft() > 0 {
+		code := []byte(e.Code())
+		b = append(b, 'K', byte(len(code)))
+		b = append(b, code...)
+	}
+	return b
 }
