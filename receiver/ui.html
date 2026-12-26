@@ -18,6 +18,11 @@ h1{margin:0;font-size:16px;font-weight:700;letter-spacing:.2em}
 .on .led{background:var(--acc);box-shadow:0 0 10px var(--acc)}
 .status h2{margin:0;font-size:20px;font-weight:600;letter-spacing:-.01em}
 .tele{font:11.5px ui-monospace,Consolas,monospace;color:var(--dim);margin-top:3px;letter-spacing:.04em;text-transform:uppercase}
+.players{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:16px}
+.pl{border:1px solid var(--line);border-radius:10px;padding:8px 10px;background:var(--s1);min-height:52px}
+.pl b{display:block;font:600 11px ui-monospace,Consolas,monospace;letter-spacing:.12em;color:var(--dim)}
+.pl span{display:block;margin-top:3px;font:11.5px ui-monospace,Consolas,monospace;color:#5b6068;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pl.on{border-color:#FF5A3C55}.pl.on b{color:var(--acc)}.pl.on span{color:#fff}
 .panel{margin-top:18px;background:var(--s1);border-radius:12px;padding:16px;border:1px solid var(--line)}
 .label{font:600 10.5px ui-monospace,Consolas,monospace;letter-spacing:.16em;text-transform:uppercase;color:var(--dim)}
 .code{display:flex;gap:6px;margin:12px 0 4px;font:600 26px ui-monospace,Consolas,monospace;letter-spacing:.06em;align-items:center}
@@ -50,6 +55,8 @@ details{color:var(--dim);font-size:11.5px}summary{cursor:pointer;list-style:none
 pre{position:fixed;left:16px;right:16px;bottom:52px;white-space:pre-wrap;background:#000d;border:1px solid var(--line);border-radius:10px;padding:10px;max-height:200px;overflow:auto;font:11px/1.5 ui-monospace,Consolas,monospace;user-select:text}
 .toast{position:fixed;left:50%;bottom:54px;transform:translate(-50%,30px);background:var(--s2);border:1px solid var(--line);padding:8px 14px;border-radius:8px;opacity:0;transition:.25s;font-size:12.5px;z-index:9}
 .toast.show{opacity:1;transform:translate(-50%,0)}
+.tl{margin-top:14px;font-size:11.5px;line-height:1.5}
+.tl b{color:var(--acc);font-weight:600}
 .hide{display:none!important}
 </style></head><body>
 <main>
@@ -60,18 +67,21 @@ pre{position:fixed;left:16px;right:16px;bottom:52px;white-space:pre-wrap;backgro
 
 <div class="status" id="status"><div class="led"></div><div><h2 id="h2">Starting…</h2><div class="tele" id="tele"></div></div></div>
 
+<div class="players" id="players"></div>
+
 <div class="panel" id="pair">
  <div class="label">Pairing code</div>
  <div class="code" id="code"></div>
  <div class="hint" id="pairHint">Type it once in the Onyx app. After that it connects on its own.</div>
  <div class="btnrow"><button class="pri" id="copy">Copy code</button><button id="newcode">New code</button></div>
 </div>
-<div class="btnrow hide" id="pairBtn"><button id="showPair">Pair new device</button></div>
+<div class="btnrow hide" id="pairBtn"><button id="showPair">Add player</button></div>
 
 <div class="net" id="addrs"></div>
 
 <div class="alert hide" id="alert"><div><b id="aT"></b><small id="aS"></small></div><button class="pri" id="aB"></button></div>
 
+<div class="hint tl" id="tl"></div>
 <div class="spacer"></div>
 <footer>
  <div class="ok" id="okline"><i></i><span>Driver and network OK</span></div>
@@ -84,7 +94,7 @@ pre{position:fixed;left:16px;right:16px;bottom:52px;white-space:pre-wrap;backgro
 const $=id=>document.getElementById(id);
 const post=(p,t)=>fetch(p,{method:'POST',headers:{'X-Padlink':'1'}}).then(()=>t&&toast(t));
 function toast(t){const e=$('toast');e.textContent=t;e.classList.add('show');setTimeout(()=>e.classList.remove('show'),2200)}
-let S=null,lastCode='',forcePair=false;
+let S=null,lastCode='',forcePair=false,lastPlayers=null;
 const COPY='<svg viewBox="0 0 24 24"><path d="M16 1H4a2 2 0 0 0-2 2v14h2V3h12zm3 4H8a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h11a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2zm0 16H8V7h11z"/></svg>';
 function setCode(c){
   if(c===lastCode)return;lastCode=c;
@@ -99,16 +109,28 @@ function render(s){
   const ph=s.phones,conn=ph.length>0;
   $('status').className='status'+(conn?' on':'');
   if(conn){
-    $('h2').textContent='Phone connected';
-    $('tele').textContent=ph.map(p=>'Player '+p.player+' · '+p.addr+(s.dry?' · test mode':' · XInput')).join('   ');
+    $('h2').textContent=ph.length>1?ph.length+' players connected':'Phone connected';
+    $('tele').textContent=s.dry?'Test mode':'Virtual Xbox 360 pads · XInput';
   }else{
     $('h2').textContent=s.driver?'Waiting for phone':'Setup needed';
     $('tele').textContent=s.driver?'Open Onyx on the phone':'Install the controller driver';
   }
+  // four player slots: who is in, and which are free for a friend
+  let pl='';
+  for(let i=1;i<=4;i++){const p=ph.find(x=>x.player===i);
+    pl+='<div class="pl'+(p?' on':'')+'"><b>P'+i+'</b><span>'+(p?p.addr:'free')+'</span></div>'}
+  $('players').innerHTML=pl;
+  const now=ph.map(p=>p.player).join(',');
+  if(lastPlayers!==null&&now!==lastPlayers){
+    const was=lastPlayers?lastPlayers.split(',').map(Number):[],is=ph.map(p=>p.player);
+    is.filter(x=>!was.includes(x)).forEach(x=>toast('Player '+x+' joined'));
+    was.filter(x=>!is.includes(x)).forEach(x=>toast('Player '+x+' left'));
+  }
+  lastPlayers=now;
   // the big code only while nobody is connected (or when asked for)
   const open=s.pairing>0;
   const showPair=!conn||forcePair||open;
-  $('pairHint').textContent=open?('Pairing is open for '+Math.floor(s.pairing/60)+':'+String(s.pairing%60).padStart(2,'0')+'. In the Onyx app, just tap this PC.'):'Type it once in the Onyx app. After that it connects on its own.';
+  $('pairHint').textContent=open?('Pairing is open for '+Math.floor(s.pairing/60)+':'+String(s.pairing%60).padStart(2,'0')+'. On the new phone, open Onyx and tap this PC.'):'Type it once in the Onyx app. After that it connects on its own.';
   $('pair').classList.toggle('hide',!showPair);
   $('pairBtn').classList.toggle('hide',showPair);
   if(!conn)forcePair=false;
@@ -119,6 +141,7 @@ function render(s){
     :!s.firewall?['Windows may block the phone','Allow Onyx through the firewall.','Allow',()=>post('/api/firewall','Approve the Windows prompt')]:null;
   $('alert').classList.toggle('hide',!bad);$('okline').classList.toggle('hide',!!bad);
   if(bad){$('aT').textContent=bad[0];$('aS').textContent=bad[1];$('aB').textContent=bad[2];$('aB').onclick=bad[3]}
+  $('tl').innerHTML=s.telemetry?('<b>Racing data</b> from '+s.telemetry+' is feeding the phone dashboard.'):'Racing dashboard: set the game\'s Data Out to <b>127.0.0.1</b>, port 5300 (Forza), 20777 (F1) or 4444 (BeamNG).';
   $('auto').classList.toggle('on',s.autostart);
   $('log').textContent=s.log.join('\n');
 }

@@ -11,7 +11,9 @@ import (
 //
 //	query   'P' 'L' 'Q' 1
 //	answer  'P' 'L' 'A' 1, id[8], port u16 LE, name length u8, name (UTF-8),
-//	        then, only while pairing is open, 'K', code length u8, code (ASCII)
+//	        then optional extensions, each 'tag', length u8, data:
+//	        'K' pairing code (ASCII), only while pairing is open;
+//	        'O' one byte, bit i set while player i+1 is taken
 func (e *Engine) discover() error {
 	conn, err := net.ListenUDP("udp", &net.UDPAddr{Port: discoPort})
 	if err != nil {
@@ -48,5 +50,6 @@ func (e *Engine) answer() []byte {
 		b = append(b, 'K', byte(len(code)))
 		b = append(b, code...)
 	}
+	b = append(b, 'O', 1, e.busyMask())
 	return b
 }

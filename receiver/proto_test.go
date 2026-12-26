@@ -2,6 +2,8 @@ package main
 
 import (
 	"bytes"
+	"encoding/binary"
+	"math"
 	"testing"
 	"time"
 )
@@ -118,17 +120,72 @@ func TestRumblePacket(t *testing.T) {
 func TestDiscoveryAnswerCarriesCodeOnlyWhilePairingIsOpen(t *testing.T) {
 	e := &Engine{port: 7777, name: "pc"}
 	e.setCode("ABCD-EFGH")
-	if b := e.answer(); len(b) > 15+2 && b[len(b)-9-2] == 'K' {
+	if bytes.Contains(e.answer(), []byte("ABCD-EFGH")) {
 		t.Fatal("code leaked while pairing is closed")
 	}
 	e.openPairing(time.Minute)
 	b := e.answer()
 	want := append([]byte{'K', 9}, []byte("ABCD-EFGH")...)
-	if !bytes.HasSuffix(b, want) {
+	if !bytes.Contains(b, want) {
 		t.Fatalf("answer %q does not end with the code while pairing is open", b)
 	}
 	e.closePairing()
-	if bytes.HasSuffix(e.answer(), want) {
+	if bytes.Contains(e.answer(), want) {
 		t.Fatal("code still sent after pairing closed")
+	}
+}
+
+func TestDiscoveryAnswerListsTakenPlayers(t *testing.T) {
+	e := &Engine{port: 7777, name: "pc"}
+	e.setCode("ABCD-EFGH")
+	e.slots[1].contact = time.Now() // player 2 is connected
+	b := e.answer()
+	if !bytes.HasSuffix(b, []byte{'O', 1, 0b0010}) {
+		t.Fatalf("answer %v does not end with the taken-players mask", b)
+	}
+}
+
+func TestTelemetryParsers(t *testing.T) {
+	// Forza Dash, 311 bytes
+	b := make([]byte, 311)
+	binary.LittleEndian.PutUint32(b[0:], 1)
+	binary.LittleEndian.PutUint32(b[8:], math.Float32bits(8000))
+	binary.LittleEndian.PutUint32(b[16:], math.Float32bits(7600))
+	binary.LittleEndian.PutUint32(b[116:], 1)                    // a wheel on a rumble strip
+	binary.LittleEndian.PutUint32(b[244:], math.Float32bits(50)) // 50 m/s = 180 km/h
+	b[307] = 4
+	f, ok := parseForza(b)
+	if !ok || f.Gear != 4 || int(f.Speed+0.5) != 180 || f.Kerb != 255 || f.Shift == 0 {
+		t.Fatalf("forza: %+v ok=%v", f, ok)
+	}
+	// OutGauge
+	o := make([]byte, 92)
+	o[10] = 3
+	binary.LittleEndian.PutUint32(o[12:], math.Float32bits(30))
+	binary.LittleEndian.PutUint32(o[16:], math.Float32bits(6000))
+	binary.LittleEndian.PutUint32(o[44:], 1)
+	g, ok := parseOutGauge(o)
+	if !ok || g.Gear != 2 || int(g.Speed+0.5) != 108 || g.Shift != 255 {
+		t.Fatalf("outgauge: %+v ok=%v", g, ok)
+	}
+	// F1 2023: 29 byte header, car 0, car telemetry packet
+	p := make([]byte, 29+60)
+	binary.LittleEndian.PutUint16(p[0:], 2023)
+	p[6] = 6
+	e := p[29:]
+	binary.LittleEndian.PutUint16(e[0:], 250)
+	e[15] = 6
+	binary.LittleEndian.PutUint16(e[16:], 11000)
+	e[19] = 80
+	e[56] = 1
+	x, ok := parseF1(p)
+	if !ok || x.Gear != 6 || x.Speed != 250 || x.Kerb != 255 || x.Shift != 204 {
+		t.Fatalf("f1: %+v ok=%v", x, ok)
+	}
+	// a telemetry frame survives the wire
+	key := DeriveKey("ABCD-EFGH")
+	pk, ok := Parse(key, Encode(key, tTelemetry, 1, 0, f.Report()))
+	if !ok || pk.Type != tTelemetry || pk.Rep.Buttons != 180 || pk.Rep.LT != 4 {
+		t.Fatalf("wire: %+v ok=%v", pk, ok)
 	}
 }

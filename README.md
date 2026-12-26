@@ -28,6 +28,9 @@ Phone  ── signed UDP ──▶  Onyx (Windows)  ──▶  virtual Xbox 360 
 - **Near zero setup.** The phone finds the PC on Wi-Fi and pairs with one tap.
 - **Layouts.** Football, Fighting, Action, Classic, and Racing with a floating steering wheel, arrows or tilt.
 - **Customisable.** Move and resize any button, set a background picture, pick from nine themes, and adjust key transparency.
+- **Couch co-op.** Up to four phones, each taking the next free player automatically.
+- **Racing dashboard.** Speed, gear and shift lights on the phone, plus buzzes over kerbs and wheelspin, from the game's telemetry (Forza, F1, BeamNG).
+- **Analog pedals.** Slide up on Gas or Brake for more.
 - **Game rumble** is forwarded to the phone.
 - **Small.** The phone app is under 100 KB with no libraries. The PC app is a single Go binary.
 - **Works without a VPN.** The same Wi-Fi is enough; any routed network works with the PC's address.

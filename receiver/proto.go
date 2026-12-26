@@ -68,7 +68,7 @@ func Parse(key, b []byte) (p Packet, ok bool) {
 	if p.Slot > 3 {
 		return p, false
 	}
-	if p.Type == tState || p.Type == tRumble {
+	if p.Type == tState || p.Type == tRumble || p.Type == tTelemetry {
 		p.Rep = Report{
 			Buttons: binary.LittleEndian.Uint16(b[4:]),
 			LT:      b[6], RT: b[7],

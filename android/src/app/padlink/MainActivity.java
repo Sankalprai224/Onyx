@@ -77,6 +77,7 @@ public class MainActivity extends Activity {
         link.setListener(this::onPing);
         rumble = new Rumble(this, prefs);
         link.setRumbleListener(rumble::onRumble);
+        link.setTelemetryListener((kerb, slip, shift) -> { rumble.onTelemetry(kerb, slip, shift); pad.postInvalidateOnAnimation(); });
         pad.setRumble(rumble);
         discover = new Discover(this);
         home.post(home::enter);
@@ -131,6 +132,14 @@ public class MainActivity extends Activity {
 
     // ---------------- connecting ----------------
 
+    /** The player this phone takes: the first free one on the PC when set to Auto, else the chosen one. */
+    private int joinSlot() {
+        if (prefs.slotAuto && connectingPc != null && connectingPc.busy >= 0) {
+            for (int i = 0; i < 4; i++) if ((connectingPc.busy & (1 << i)) == 0) { prefs.slot = i; return i; }
+        }
+        return prefs.slot;
+    }
+
     private void connect(String host, String code) {
         if (connecting) return;
         connecting = true;
@@ -142,7 +151,7 @@ public class MainActivity extends Activity {
         home.setStatus("Connecting…", 0xFFF5B942);
         new Thread(() -> {
             try {
-                link.open(host, code, prefs.slot);
+                link.open(host, code, joinSlot());
             } catch (Exception e) {
                 ui.post(() -> failConnect(mine, "That address isn't valid. Use the one the receiver printed."));
                 return;

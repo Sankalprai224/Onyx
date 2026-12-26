@@ -21,6 +21,8 @@ final class Rumble {
     private static final int QUIET = 70; // game rumble below this (of 255) is ignored
     private int lastAmp = -1;
     private long lastAt;
+    private volatile long gameRumbleAt; // when the game last asked for vibration
+    private long kerbAt, slipAt, limitAt;
 
     Rumble(Context c, Prefs prefs) {
         this.prefs = prefs;
@@ -41,6 +43,7 @@ final class Rumble {
             if (lastAmp != 0) { vib.cancel(); lastAmp = 0; }
             return;
         }
+        gameRumbleAt = SystemClock.uptimeMillis();
         int amp = Math.max(1, Math.min(255, mag * prefs.rumbleStrength / 100));
         long now = SystemClock.uptimeMillis();
         // The same strength needs no new command until the last pulse is about to run out.
@@ -58,6 +61,38 @@ final class Rumble {
             e = VibrationEffect.createWaveform(t, -1);
         }
         play(e);
+    }
+
+    /**
+     * Racing telemetry as touch: a rough buzz over kerbs, a deeper one while a tyre slides, and a tick at the rev limiter.
+     * Skipped while the game itself is rumbling, so the two never fight over the motor.
+     */
+    void onTelemetry(int kerb, int slip, int shift) {
+        if (!prefs.telemHaptics || !prefs.rumble || !available()) return;
+        long now = SystemClock.uptimeMillis();
+        if (now - gameRumbleAt < 300) return;
+        float k = prefs.rumbleStrength / 100f;
+        if (kerb > 40 && now - kerbAt > 70) {
+            kerbAt = now;
+            play(pulses(new long[]{0, 18, 22, 18, 22, 18}, (int) (Math.min(255, 90 + kerb / 2) * k)));
+        } else if (slip > 150 && now - slipAt > 110) {
+            slipAt = now;
+            play(pulses(new long[]{0, 70}, (int) (Math.min(255, slip) * 0.7f * k)));
+        } else if (shift >= 250 && now - limitAt > 120) {
+            limitAt = now;
+            play(pulses(new long[]{0, 25}, (int) (200 * k)));
+        }
+    }
+
+    /** A pattern of on and off times; the strength is real where the motor allows it. */
+    private VibrationEffect pulses(long[] t, int amp) {
+        amp = Math.max(1, Math.min(255, amp));
+        if (vib.hasAmplitudeControl()) {
+            int[] a = new int[t.length];
+            for (int i = 1; i < a.length; i += 2) a[i] = amp;
+            return VibrationEffect.createWaveform(t, a, -1);
+        }
+        return VibrationEffect.createWaveform(t, -1);
     }
 
     /** A short tick when a button goes down. */

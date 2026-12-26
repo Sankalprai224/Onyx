@@ -818,6 +818,8 @@ final class Ui {
             modes.addView(ch, lp);
         }
         box.addView(modes, new LinearLayout.LayoutParams(-1, -2));
+        box.addView(toggle(c, "Analog pedals", "Slide up on Gas or Brake for more; a tap on the lower part is gentle", prefs.analogPedals, v -> { prefs.analogPedals = v; prefs.save(); changed.run(); }));
+        box.addView(toggle(c, "Telemetry haptics", "Buzz over kerbs, wheelspin and the rev limiter, and show a dashboard (needs the game's Data Out to 127.0.0.1)", prefs.telemHaptics, v -> { prefs.telemHaptics = v; prefs.save(); }));
         box.addView(slider(c, "Tilt sensitivity", 0, 100, prefs.tiltSens, v -> v + "%", v -> {
             prefs.tiltSens = v; prefs.save();
         }));
@@ -852,24 +854,26 @@ final class Ui {
         player.setOrientation(LinearLayout.VERTICAL);
         player.setPadding(0, dp(c, 14), 0, 0);
         player.addView(text(c, "Player", Theme.TEXT, 15.5f, true));
-        TextView ps = text(c, "Which controller this phone is on the PC", Theme.TEXT_DIM, 12.5f, false);
+        TextView ps = text(c, "Auto takes the first free player on the PC, so friends can join with one tap", Theme.TEXT_DIM, 12.5f, false);
         ps.setPadding(0, dp(c, 3), 0, dp(c, 10));
         player.addView(ps);
         LinearLayout chips = new LinearLayout(c);
-        Chip[] cs = new Chip[4];
-        for (int i = 0; i < 4; i++) {
-            Chip ch = new Chip(c, "P" + (i + 1));
-            ch.setContentDescription("Player " + (i + 1));
+        Chip[] cs = new Chip[5];
+        for (int i = 0; i < 5; i++) {
+            Chip ch = new Chip(c, i == 0 ? "Auto" : "P" + i);
+            ch.setContentDescription(i == 0 ? "Choose the player automatically" : "Player " + i);
             final int n = i;
-            ch.setSelectedAnimated(prefs.slot == i, false);
+            ch.setSelectedAnimated(prefs.slotAuto ? i == 0 : prefs.slot == i - 1, false);
             ch.setOnClickListener(v -> {
-                prefs.slot = n; prefs.save();
+                prefs.slotAuto = n == 0;
+                if (n > 0) prefs.slot = n - 1;
+                prefs.save();
                 for (Chip o : cs) o.setSelectedAnimated(o == ch, true);
                 changed.run();
             });
             cs[i] = ch;
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1f);
-            if (i > 0) lp.leftMargin = dp(c, 8);
+            if (i > 0) lp.leftMargin = dp(c, 6);
             chips.addView(ch, lp);
         }
         player.addView(chips, new LinearLayout.LayoutParams(-1, -2));

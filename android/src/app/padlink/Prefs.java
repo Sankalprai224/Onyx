@@ -9,7 +9,7 @@ final class Prefs {
 
     String host, code, themeId, layoutId, recent;
     float scale, opacity;
-    boolean haptics, mirror, showPing, tilt, wheel, autoConnect, rumble;
+    boolean haptics, mirror, showPing, tilt, wheel, autoConnect, rumble, slotAuto, analogPedals, telemHaptics;
     int slot, tiltSens, rumbleStrength, bgDim, keyTrans;
 
     Prefs(Context c) {
@@ -27,6 +27,9 @@ final class Prefs {
         slot = sp.getInt("slot", 0);
         tilt = sp.getBoolean("tilt", false);
         wheel = sp.getBoolean("wheel", true);
+        slotAuto = sp.getBoolean("slotAuto", true);
+        analogPedals = sp.getBoolean("analogPedals", true);
+        telemHaptics = sp.getBoolean("telemHaptics", true);
         autoConnect = sp.getBoolean("autoConnect", true);
         rumble = sp.getBoolean("rumble", true);
         rumbleStrength = sp.getInt("rumbleStrength", 100);
@@ -39,7 +42,7 @@ final class Prefs {
         sp.edit().putString("host", host).putString("code", code).putString("theme", themeId)
                 .putString("layout", layoutId).putString("recent", recent).putFloat("scale", scale)
                 .putFloat("opacity", opacity).putBoolean("haptics", haptics).putBoolean("mirror", mirror)
-                .putBoolean("showPing", showPing).putInt("slot", slot).putBoolean("tilt", tilt).putBoolean("wheel", wheel).putBoolean("autoConnect", autoConnect).putBoolean("rumble", rumble).putInt("rumbleStrength", rumbleStrength).putInt("bgDim", bgDim).putInt("keyTrans", keyTrans).putInt("tiltSens", tiltSens).apply();
+                .putBoolean("showPing", showPing).putInt("slot", slot).putBoolean("tilt", tilt).putBoolean("wheel", wheel).putBoolean("slotAuto", slotAuto).putBoolean("analogPedals", analogPedals).putBoolean("telemHaptics", telemHaptics).putBoolean("autoConnect", autoConnect).putBoolean("rumble", rumble).putInt("rumbleStrength", rumbleStrength).putInt("bgDim", bgDim).putInt("keyTrans", keyTrans).putInt("tiltSens", tiltSens).apply();
     }
 
     /** PCs this phone has paired with, by receiver id: the code that worked, remembered for next time. */

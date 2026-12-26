@@ -19,6 +19,8 @@ final class Btn extends El {
     int icon;          // an {@link Icons} id: drawn above a small label, or alone when {@link #iconOnly}
     static final int BOX = 0, RING = 1, BARE = 2;
     int look;          // BOX: the usual key; RING: an open circle; BARE: an icon with nothing around it
+    boolean analog;    // a pedal: how hard it is pressed depends on where the thumb is on it
+    float level = 1f;  // 0..1 trigger strength while held
     boolean round;     // a circle, whatever its theme's corner radius
     boolean iconOnly;  // utility keys (pause, camera) show just the icon, quietly
 
@@ -130,6 +132,7 @@ final class Btn extends El {
         TEXT.setLetterSpacing(0f);
     }
 
+    private static final android.graphics.Path CLIP_RING = new android.graphics.Path();
     private static final android.graphics.Path CLIP = new android.graphics.Path();
     private android.graphics.LinearGradient grad;
     private float gradT, gradB;
@@ -172,10 +175,20 @@ final class Btn extends El {
         float R0 = Math.min(hw, hh) * s;
         float sw = big ? (1.5f + 3f * p) * d : (1.5f + 1f * p) * d;
         int rest = ink(big ? 0.25f : 0.5f);
+        boolean showLevel = big && analog && p > 0 && level < 0.995f;
         int stroke = Theme.lerp(rest, Theme.withAlpha(accent, 0xFF), p);
         int disc = Theme.withAlpha(accent, (int) (0x2E * p));
         FILL.setColor(Theme.alpha(disc, m.opacity));
         c.drawCircle(cx, cy, R0 - sw, FILL);
+        if (showLevel) { // how hard the pedal is pressed: the ring fills from the bottom up to the thumb's level
+            c.save();
+            CLIP_RING.reset();
+            CLIP_RING.addCircle(cx, cy, R0 - sw, android.graphics.Path.Direction.CW);
+            c.clipPath(CLIP_RING);
+            FILL.setColor(Theme.alpha(Theme.withAlpha(accent, 0x70), m.opacity));
+            c.drawRect(cx - R0, cy + R0 - 2 * R0 * level, cx + R0, cy + R0, FILL);
+            c.restore();
+        }
         LINE.setStrokeWidth(sw);
         LINE.setColor(Theme.alpha(stroke, m.opacity));
         c.drawCircle(cx, cy, R0 - sw / 2, LINE);

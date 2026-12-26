@@ -104,9 +104,11 @@ final class Layout {
                 if (!tilt) { // gas low on the right, brake above it and a little to the left: where a thumb reaches
                     Btn gas = new Btn(El.BR, 76, 76, 116, 116, "GAS", 0, Btn.RT, -1);
                     gas.accent = GAS;
+                    gas.analog = true;
                     l.add(ring(gas, Icons.UP));
                     Btn brake = new Btn(El.BR, 124, 196, 100, 100, "BRAKE", 0, Btn.LT, -1);
                     brake.accent = BRAKE;
+                    brake.analog = true;
                     l.add(ring(brake, Icons.DOWN));
                 }
                 Btn hand = new Btn(El.BR, 176, 62, 56, 56, "E-BRAKE", Bit.X, Btn.NONE, -1);
@@ -115,6 +117,7 @@ final class Layout {
                 Btn nitro = new Btn(El.BR, 226, 140, 56, 56, "NITRO", Bit.A, Btn.NONE, -1);
                 nitro.accent = NITRO;
                 l.add(ring(nitro, Icons.BOLT));
+                l.add(new Dashboard(El.TC, 0, 92, 250, 90)); // appears only while a game sends racing data
                 l.add(bare(new Btn(El.TR, 36, 27, 44, 38, "CAM", Bit.Y, Btn.NONE, -1), Icons.CAM));
                 l.add(bare(new Btn(El.TR, 90, 27, 44, 38, "PAUSE", Bit.START, Btn.NONE, -1), Icons.PAUSE));
             }),

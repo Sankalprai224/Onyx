@@ -61,3 +61,9 @@ packets stop the vibration ends on its own.
 While the receiver's pairing window is open (15 minutes after the very first run, or 3 minutes after *Pair new device*),
 its discovery answer is followed by `'K'`, code length (u8) and the pairing code in ASCII. Old phones ignore the extra bytes.
 The window closes as soon as a packet signed with the code arrives. Outside the window the answer never contains the code.
+
+## Racing telemetry (type 5)
+
+PC to phone, while a game on the PC sends racing data to a local UDP port (5300 Forza, 20777 F1, 4444 OutGauge). Same
+25-byte signed layout: speed km/h u16 (bytes 4..5), gear i8 (6), shift light 0..255 (7), rpm/10 i16 (8..9), max rpm/10 i16
+(10..11), kerb u8 (12) and slip u8 (13). Only packets from the PC itself are read.

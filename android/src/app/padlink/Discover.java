@@ -29,6 +29,7 @@ final class Discover {
     static final class Pc {
         String id, name, host;
         String code; // the pairing code, only while the PC has pairing open
+        int busy = -1; // bit i set while player i+1 is taken on that PC; -1 when the PC does not say
         int port;
         long seen;
     }
@@ -155,12 +156,16 @@ final class Discover {
         String host = p.getAddress().getHostAddress();
         int port = (b[12] & 255) | ((b[13] & 255) << 8);
         String code = null;
-        int at = 15 + len;
-        if (at + 2 <= n && b[at] == 'K') {
-            int cl = b[at + 1] & 255;
-            if (cl > 0 && at + 2 + cl <= n) code = new String(b, at + 2, cl, StandardCharsets.US_ASCII);
+        int busy = -1;
+        for (int at = 15 + len; at + 2 <= n; ) { // optional extensions: tag, length, data
+            int l = b[at + 1] & 255;
+            if (at + 2 + l > n) break;
+            if (b[at] == 'K' && l > 0) code = new String(b, at + 2, l, StandardCharsets.US_ASCII);
+            else if (b[at] == 'O' && l == 1) busy = b[at + 2] & 15;
+            at += 2 + l;
         }
-        if (!name.equals(pc.name) || !host.equals(pc.host) || port != pc.port || (code == null) != (pc.code == null)) changed = true;
+        if (!name.equals(pc.name) || !host.equals(pc.host) || port != pc.port || (code == null) != (pc.code == null) || busy != pc.busy) changed = true;
+        pc.busy = busy;
         pc.code = code;
         pc.name = name;
         pc.host = host;
@@ -177,7 +182,7 @@ final class Discover {
         final List<Pc> copy = new ArrayList<>();
         for (Pc p : pcs.values()) {
             Pc c = new Pc();
-            c.id = p.id; c.name = p.name; c.host = p.host; c.port = p.port; c.seen = p.seen; c.code = p.code;
+            c.id = p.id; c.name = p.name; c.host = p.host; c.port = p.port; c.seen = p.seen; c.code = p.code; c.busy = p.busy;
             copy.add(c);
         }
         Collections.sort(copy, (a, b) -> a.name.compareToIgnoreCase(b.name));

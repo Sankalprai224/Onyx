@@ -55,12 +55,13 @@ type Engine struct {
 	lines []string
 
 	rumbleSeq atomic.Uint32
+	tele      *telemetryHub
 	firstRun  bool         // no pairing code existed yet: this is the first time Onyx runs here
 	pairUntil atomic.Int64 // unix nanoseconds; while in the future, discovery answers carry the pairing code
 }
 
 func newEngine(port int, dry bool, renew bool) *Engine {
-	e := &Engine{port: port, version: "1.4.1"}
+	e := &Engine{port: port, version: "1.5.0"}
 	_, err := os.Stat(filepath.Join(configDir(), "code"))
 	e.firstRun = err != nil
 	e.name, _ = os.Hostname()
@@ -101,6 +102,20 @@ func (e *Engine) openPairing(d time.Duration) {
 	e.logf("pairing open for %d s", int(d.Seconds()))
 }
 
+// busyMask has bit i set while player i+1 has a phone talking to this PC, so a new phone can take the first free player.
+func (e *Engine) busyMask() byte {
+	var m byte
+	for i := range e.slots {
+		s := &e.slots[i]
+		s.mu.Lock()
+		if !s.contact.IsZero() && time.Since(s.contact) < 3*time.Second {
+			m |= 1 << uint(i)
+		}
+		s.mu.Unlock()
+	}
+	return m
+}
+
 func (e *Engine) closePairing() { e.pairUntil.Store(0) }
 
 func (e *Engine) pairingLeft() time.Duration {
@@ -135,6 +150,7 @@ func (e *Engine) listen() error {
 // run is the hot loop: parse, check the signature, apply. It never returns.
 func (e *Engine) run() {
 	go e.watchdog()
+	e.startTelemetry()
 	go e.rumbleLoop()
 	runtime.LockOSThread() // keep the hot loop on one thread
 	buf := make([]byte, 64)

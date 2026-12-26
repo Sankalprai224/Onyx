@@ -543,11 +543,16 @@ final class PadView extends View {
 
     /** Buttons are recomputed from every finger on each event, so sliding between buttons just works. */
     private void updateButtons(MotionEvent e, int skip) {
-        for (Btn b : btns) b.down = false;
+        for (Btn b : btns) { b.down = false; b.level = 0f; }
         for (int i = 0; i < e.getPointerCount(); i++) {
             if (i == skip || captured(e.getPointerId(i))) continue;
             Btn b = buttonAt(e.getX(i), e.getY(i));
-            if (b != null) b.down = true;
+            if (b != null) {
+                b.down = true;
+                // a pedal reads the thumb's height: low is gentle, high is full
+                float t = b.analog && prefs.analogPedals ? Math.max(0f, Math.min(1f, 0.2f + 1.2f * ((b.cy + b.hh - e.getY(i)) / (2 * b.hh)))) : 1f;
+                b.level = Math.max(b.level, t);
+            }
         }
     }
 
@@ -565,8 +570,9 @@ final class PadView extends View {
             Btn b = btns[i];
             if (b.down) {
                 bits |= b.bit;
-                if (b.trigger == Btn.LT) lt = 255;
-                if (b.trigger == Btn.RT) rt = 255;
+                int amount = Math.max(1, Math.round(255 * (b.analog && prefs.analogPedals ? b.level : 1f)));
+                if (b.trigger == Btn.LT) lt = Math.max(lt, amount);
+                if (b.trigger == Btn.RT) rt = Math.max(rt, amount);
                 if (!wasDown[i]) { fresh = true; if (b.recenter) recenterTilt(); }
             }
             wasDown[i] = b.down;

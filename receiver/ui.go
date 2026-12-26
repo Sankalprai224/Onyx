@@ -32,7 +32,8 @@ type uiState struct {
 	DriverMsg string      `json:"driverMsg"`
 	Firewall  bool        `json:"firewall"`
 	Autostart bool        `json:"autostart"`
-	Pairing   int         `json:"pairing"` // seconds left of the one-tap pairing window
+	Telemetry string      `json:"telemetry"` // the game that is sending racing data right now, or ""
+	Pairing   int         `json:"pairing"`   // seconds left of the one-tap pairing window
 	Phones    []phoneInfo `json:"phones"`
 	Log       []string    `json:"log"`
 	Listening bool        `json:"listening"`
@@ -46,6 +47,11 @@ func (e *Engine) state() uiState {
 		Addrs: localAddrs(), Driver: ok, DriverMsg: msg, Firewall: firewallOK(),
 		Autostart: autostartOn(), Pairing: int(e.pairingLeft().Seconds()), Listening: e.conn != nil, Dry: e.be.dry,
 		Phones: []phoneInfo{},
+	}
+	if e.tele != nil {
+		if t, ok := e.tele.latest(); ok {
+			st.Telemetry = t.Source
+		}
 	}
 	for i := range e.slots {
 		s := &e.slots[i]

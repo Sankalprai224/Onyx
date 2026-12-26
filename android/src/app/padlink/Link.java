@@ -38,7 +38,7 @@ final class Link {
     }
 
     private static final int LEN = 25, MAC_OFF = 17, PORT = 7777;
-    private static final int T_STATE = 1, T_PING = 2, T_PONG = 3, T_RUMBLE = 4;
+    private static final int T_STATE = 1, T_PING = 2, T_PONG = 3, T_RUMBLE = 4, T_TELEM = 5;
     private static final long REPEAT1_MS = 4, REPEAT2_MS = 12, HEARTBEAT_MS = 50, PING_EVERY = 10;
 
     private final Context app;
@@ -65,6 +65,15 @@ final class Link {
     }
 
     void setRumbleListener(RumbleListener l) { rumbleListener = l; }
+
+    private volatile TelemetryListener telemetryListener;
+
+    interface TelemetryListener {
+        /** Network thread, about 30 times a second while a racing game sends data. */
+        void onTelemetry(int kerb, int slip, int shift);
+    }
+
+    void setTelemetryListener(TelemetryListener l) { telemetryListener = l; }
 
     // Current state, guarded by tx.
     private int buttons, lt, rt, lx, ly, rx, ry;
@@ -243,12 +252,23 @@ final class Link {
             } catch (Exception e) {
                 return;
             }
-            if (p.getLength() != LEN || buf[0] != (byte) 0xA7 || (buf[1] != T_PONG && buf[1] != T_RUMBLE)) continue;
+            if (p.getLength() != LEN || buf[0] != (byte) 0xA7 || (buf[1] != T_PONG && buf[1] != T_RUMBLE && buf[1] != T_TELEM)) continue;
             rm.update(buf, 0, MAC_OFF);
             byte[] full = rm.doFinal();
             boolean ok = true;
             for (int i = 0; i < 8; i++) ok &= full[i] == buf[MAC_OFF + i];
             if (!ok) continue;
+            if (buf[1] == T_TELEM) {
+                ByteBuffer t = ByteBuffer.wrap(buf).order(ByteOrder.LITTLE_ENDIAN);
+                int speed = t.getShort(4) & 0xFFFF, gear = buf[6], shift = buf[7] & 255;
+                int rpm = t.getShort(8) * 10, max = t.getShort(10) * 10;
+                int kerb = buf[12] & 255, slip = buf[13] & 255;
+                Telemetry.set(speed, gear, rpm, max, kerb, slip, shift);
+                TelemetryListener tl = telemetryListener;
+                if (tl != null) tl.onTelemetry(kerb, slip, shift);
+                lastPongNs = SystemClock.elapsedRealtimeNanos();
+                continue;
+            }
             if (buf[1] == T_RUMBLE) {
                 RumbleListener rl = rumbleListener;
                 if (rl != null) rl.onRumble(buf[6] & 255, buf[7] & 255);
